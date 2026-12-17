@@ -42,16 +42,20 @@ It comes in two forms that work the same way:
 
 **Use it:** <https://sobejan.github.io/otp-unbundle/>
 
-- **Add your export** any way you like: drop screenshots or photos (several QR codes in one image is fine), paste a screenshot with ⌘V / Ctrl+V, paste the `otpauth-migration://` or `otpauth://` URL, scan live with your webcam (one batch after another), or drop an Aegis / 2FAS / Authy-style JSON export.
-- **Each account becomes a card** with issuer, account name, a masked setup key with Show and Copy, the QR code to scan with your new app, the live code with a countdown so you can check it matches, and a Download PNG button.
-- **Download all as ZIP** gives the same layout as the CLI: one folder per account with `qr.png`, `qr.svg`, `uri.txt`, plus `accounts.csv` and `accounts.json`.
+- **Add your export** from the **Image**, **URL** or **Camera** tab: drop screenshots or photos on the drop zone (several QR codes in one image is fine), paste the `otpauth-migration://` or `otpauth://` URL, or scan live with your webcam (one batch after another, and it tells you which QR code to show next). Aegis / 2FAS / Authy-style JSON exports go in the Image tab too, and you can paste a screenshot anywhere on the page with ⌘V / Ctrl+V.
+- **Each account becomes a card** with issuer, account name, its QR code to scan with your new app, and the live code with a countdown bar so you can check it matches (click the code to copy it; HOTP accounts show the next code instead). The setup key is masked until you click Show, and you can copy the key or the full `otpauth://` URI, or download the QR code as a PNG.
+- **Show setup keys** reveals every key at once; **Clear** wipes the list.
+- **Download all (.zip)** gives the same layout as the CLI: one folder per account with `qr.png`, `qr.svg`, `uri.txt`, plus `accounts.csv` and `accounts.json`.
+- Light and dark mode (follows your system, with a toggle in the top bar), and a single-column layout on phones.
 
 **Why you can trust it with secrets:**
 
-- Built with React and Meta's [Astryx](https://github.com/meta/astryx) design system, bundled by Vite into one local script, one stylesheet and the font files. No tracking, nothing loaded from a CDN. The decoder itself ([`web/src/core/`](web/src/core/)) is dependency-free vanilla JS; the only other libraries are [jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [JSZip](https://github.com/Stuk/jszip), pinned in [`web/package-lock.json`](web/package-lock.json).
-- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`, no `unsafe-inline`) means the browser itself **refuses** any network request the page might try to make. It is set in [`web/vite.config.js`](web/vite.config.js).
-- It works with WiFi off: load the page, switch off your network, then use it. The badge at the top tells you when you are offline.
+- Everything ships from the same site: one bundled script, one stylesheet and the font files. No tracking, no analytics, nothing loaded from a CDN.
+- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`) means the browser itself **refuses** any network request the page might try to make. There is no `unsafe-inline`; the only inline style allowed is one fixed animation block from Astryx, pinned by its SHA-256 hash. The policy is set in [`web/vite.config.js`](web/vite.config.js).
+- It works with WiFi off: load the page, switch off your network, then use it. The status dot in the top bar turns green when you are offline.
 - Want to skip GitHub Pages entirely? Build it (`cd web && npm ci && npm run build`) and open `web/dist/index.html` straight from disk.
+
+**How it's built:** React 19 and Meta's [Astryx](https://github.com/meta/astryx) design system (neutral theme), bundled by [Vite](https://vite.dev) as a classic script so the page also runs from `file://`. The decoder ([`web/src/core/`](web/src/core/)) is dependency-free vanilla JS shared with the Node test; the only other libraries are [jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [JSZip](https://github.com/Stuk/jszip), all pinned in [`web/package-lock.json`](web/package-lock.json).
 
 ## CLI
 
@@ -165,7 +169,7 @@ message MigrationPayload {
 ```bash
 uv venv && uv pip install -e ".[dev]"   # or: python -m venv .venv && pip install -e ".[dev]"
 pytest                                   # Python tests: dummy secrets only
-(cd web && npm ci && npm run dev)       # web app with hot reload
+(cd web && npm ci && npm run dev)       # web app with hot reload (Node 20.19+ or 22.12+)
 (cd web && npm run build)               # offline build in web/dist
 node tests/web/core.test.js              # web decoder agrees with the CLI; checks the CSP
 ```
