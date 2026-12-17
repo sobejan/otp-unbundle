@@ -88,8 +88,9 @@ otp-unbundle export export-*.png --out ./out
 # Same, but straight into an AES-256 encrypted zip (asks for a password; no plaintext on disk)
 otp-unbundle export export-*.png --out ./accounts.zip --encrypt
 
-# Inputs can be mixed: images, raw URLs, text files of URLs, JSON exports, or stdin
-otp-unbundle decode "otpauth-migration://offline?data=CjEKCk..." urls.txt aegis-export.json
+# Inputs can be mixed: images, text files of URLs, JSON exports, or stdin
+otp-unbundle decode export-1.png urls.txt aegis-export.json
+# Pipe a copied export URL in rather than pasting it as an argument, which would land in your shell history
 pbpaste | otp-unbundle decode -
 
 # Generate the fake sample export QR codes to try things out
@@ -110,7 +111,7 @@ out/
 └── accounts.json
 ```
 
-Files are written with owner-only permissions (`0600`), and `export` refuses to write into a non-empty folder unless you pass `--force`.
+Files are written owner-only (`0600`, folders `0700`), also when `--force` overwrites an existing folder, and `export` refuses symlinks and won't write into a non-empty folder unless you pass `--force`. With `--encrypt`, the folders inside the zip are just numbered (`01/`, `02/`, …): zip file names are readable without the password, so they don't name your accounts.
 
 ### Supported inputs
 
@@ -134,7 +135,7 @@ Your 2FA secrets are as sensitive as your passwords: anyone with a setup key can
 - **Verify before deleting.** Use `--current-code` (CLI) or the live code on each card (web) and check it matches the code in your old app before removing anything from it.
 - **Delete the output once imported.** `rm -rf out/` or delete the ZIP. Don't leave QR screenshots in your camera roll or cloud photo backup either.
 - **Never commit or sync output folders.** The `.gitignore` here blocks `out/`, root-level images, `accounts.csv` and `accounts.json`, but keep exports out of Dropbox, iCloud Drive, Google Drive and git repos in general.
-- Prefer `--encrypt` if the output has to exist for more than a few minutes.
+- Prefer `--encrypt` if the output has to exist for more than a few minutes, with a long passphrase: zip AES derives its key with only 1,000 PBKDF2 rounds, so a short password is easy to guess offline.
 - Close the browser tab when you are done; nothing is stored in the page (no localStorage, no cookies, no service worker).
 
 ---
@@ -167,15 +168,18 @@ message MigrationPayload {
 ## Development
 
 ```bash
-uv venv && uv pip install -e ".[dev]"   # or: python -m venv .venv && pip install -e ".[dev]"
-pytest                                   # Python tests: dummy secrets only
-(cd web && npm ci && npm run dev)       # web app with hot reload (Node 20.19+ or 22.12+)
-(cd web && npm run build)               # offline build in web/dist
-node tests/web/core.test.js              # web decoder agrees with the CLI; checks the CSP
+uv venv && uv pip install -e ".[dev]"          # or: python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest                                # Python tests: dummy secrets only
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+(cd web && npm ci --ignore-scripts && npm run dev)   # web app with hot reload (Node 20.19+ or 22.12+)
+(cd web && npm run build)                      # offline build in web/dist
+node tests/web/core.test.js                     # web decoder agrees with the CLI; checks the CSP and licenses
 ```
 
-Tests only use generated dummy accounts; never add real secrets to `tests/` or `examples/`. GitHub Actions runs both test suites on every push and builds and deploys `web/dist` to GitHub Pages from `main`.
+Tests only use generated dummy accounts; never add real secrets to `tests/` or `examples/`. GitHub Actions runs ruff and both test suites on every push and builds and deploys `web/dist` to GitHub Pages from `main`. Dependabot keeps the pip, npm and Actions dependencies current.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator and JSZip are MIT, jsQR is Apache-2.0, and the Figtree font is OFL-1.1. Every build ships their full license texts as `THIRD_PARTY_LICENSES.txt`, linked from the page footer.
+[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator, JSZip and most others are MIT, jsQR is Apache-2.0, the Lucide icons are ISC, intl-messageformat is BSD-3-Clause, and the Figtree font is OFL-1.1. Every build ships their full license texts as `THIRD_PARTY_LICENSES.txt`, linked from the page footer.
