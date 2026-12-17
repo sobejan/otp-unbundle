@@ -10,9 +10,6 @@ const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|markdown|txt))?$/i;
 
 // Packages that are MIT licensed but publish no license file: their copyright line, from source.
 const MIT_WITHOUT_FILE = {
-  "@astryxdesign/core": "Copyright (c) Meta Platforms, Inc. and affiliates.",
-  "@astryxdesign/theme-neutral": "Copyright (c) Meta Platforms, Inc. and affiliates.",
-  "@stylexjs/stylex": "Copyright (c) Meta Platforms, Inc. and affiliates.",
   "qrcode-generator": "Copyright (c) 2009 Kazuhiko Arase",
   isarray: "Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>",
 };

@@ -1,6 +1,4 @@
 import { useEffect } from "react";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
-import { Theme } from "@astryxdesign/core/theme";
 import { AccountsSection } from "./components/AccountsSection.jsx";
 import { ExportGuide } from "./components/ExportGuide.jsx";
 import { Intake } from "./components/Intake.jsx";
@@ -69,13 +67,11 @@ function Workspace() {
 export default function App() {
   const { scheme, toggle } = useColorScheme();
   return (
-    <Theme theme={neutralTheme} mode={scheme}>
-      <SnackbarProvider>
-        <TopBar scheme={scheme} onToggleScheme={toggle} />
-        <main className="page-content">
-          <Workspace />
-        </main>
-      </SnackbarProvider>
-    </Theme>
+    <SnackbarProvider>
+      <TopBar scheme={scheme} onToggleScheme={toggle} />
+      <main className="page-content">
+        <Workspace />
+      </main>
+    </SnackbarProvider>
   );
 }
