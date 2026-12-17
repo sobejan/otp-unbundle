@@ -138,6 +138,8 @@ a { color: var(--md-sys-color-primary); text-underline-offset: 0.15em; }
 
 .page-footer { max-width: 46rem; }
 
+.notices { display: grid; gap: 8px; }
+
 /* ---------- Intake ---------- */
 .intake { display: grid; gap: 20px; }
 .intake__header { display: grid; gap: 8px; }

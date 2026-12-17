@@ -6,8 +6,9 @@ const DURATION_MS = 4000;
 const EXIT_MS = 200; // --md-sys-motion-duration-short4
 
 /**
- * MD3 snackbar: one message at a time, queued, auto-dismissed, with a close action. The live
- * region is always mounted so screen readers announce each message as it appears.
+ * MD3 snackbar: one message at a time, auto-dismissed, with a close action. A newer message
+ * replaces the current one at once (after its exit motion) instead of waiting behind it. The
+ * live region is always mounted so screen readers announce each message as it appears.
  */
 export function SnackbarProvider({ children }) {
   const [queue, setQueue] = useState([]);
@@ -29,11 +30,12 @@ export function SnackbarProvider({ children }) {
     }, EXIT_MS);
   }, []);
 
+  const hasNext = queue.length > 1;
   useEffect(() => {
     if (!current) return undefined;
-    const timer = setTimeout(dismiss, DURATION_MS);
+    const timer = setTimeout(dismiss, hasNext ? 0 : DURATION_MS);
     return () => clearTimeout(timer);
-  }, [current, dismiss]);
+  }, [current, hasNext, dismiss]);
 
   return (
     <SnackbarContext.Provider value={show}>

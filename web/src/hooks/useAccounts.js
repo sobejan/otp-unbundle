@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { useToast } from "@astryxdesign/core/Toast";
+import { useSnackbar } from "../ui/Snackbar.jsx";
 import {
   EMPTY_STATE,
   absorb,
@@ -25,7 +25,7 @@ function addedMessage({ added, duplicates }) {
  * still being decoded, and side effects stay out of React's state updaters.
  */
 export function useAccounts() {
-  const toast = useToast();
+  const toast = useSnackbar();
   const stateRef = useRef(EMPTY_STATE);
   const [state, setState] = useState(EMPTY_STATE);
   const [notices, setNotices] = useState([]);

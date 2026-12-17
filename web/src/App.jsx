@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { Theme } from "@astryxdesign/core/theme";
-import { ToastViewport } from "@astryxdesign/core/Toast";
 import { AccountsSection } from "./components/AccountsSection.jsx";
 import { ExportGuide } from "./components/ExportGuide.jsx";
 import { Intake } from "./components/Intake.jsx";
@@ -11,6 +10,7 @@ import { useAccounts } from "./hooks/useAccounts.js";
 import { useColorScheme } from "./hooks/useColorScheme.js";
 import { usePasteAnywhere } from "./hooks/usePasteAnywhere.js";
 import { Callout } from "./ui/Callout.jsx";
+import { SnackbarProvider } from "./ui/Snackbar.jsx";
 import { installRipple } from "./ui/ripple.js";
 
 installRipple();
@@ -70,12 +70,12 @@ export default function App() {
   const { scheme, toggle } = useColorScheme();
   return (
     <Theme theme={neutralTheme} mode={scheme}>
-      <ToastViewport position="bottomEnd" maxVisible={3}>
+      <SnackbarProvider>
         <TopBar scheme={scheme} onToggleScheme={toggle} />
         <main className="page-content">
           <Workspace />
         </main>
-      </ToastViewport>
+      </SnackbarProvider>
     </Theme>
   );
 }

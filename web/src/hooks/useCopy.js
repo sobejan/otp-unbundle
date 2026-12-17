@@ -1,16 +1,16 @@
 import { useCallback } from "react";
-import { useToast } from "@astryxdesign/core/Toast";
+import { useSnackbar } from "../ui/Snackbar.jsx";
 
-/** Returns copy(text, message): writes to the clipboard and confirms with a toast. */
+/** Returns copy(text, message): writes to the clipboard and confirms with a snackbar. */
 export function useCopy() {
-  const toast = useToast();
+  const toast = useSnackbar();
   return useCallback(
     async (text, message) => {
       try {
         await navigator.clipboard.writeText(text);
         toast({ body: message });
       } catch {
-        toast({ body: "Copy failed. Select the text and copy it manually.", type: "error" });
+        toast({ body: "Copy failed. Select the text and copy it manually." });
       }
     },
     [toast]
