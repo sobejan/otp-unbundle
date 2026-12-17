@@ -47,8 +47,9 @@ def parse_text_payload(text: str, source: str) -> LoadResult:
         return LoadResult(accounts=batch.accounts, batches=(batch,))
     if text.lower().startswith("otpauth://"):
         return LoadResult(accounts=(parse_uri(text, source),))
-    preview = text[:40] + ("..." if len(text) > 40 else "")
-    raise ValueError(f"not an otpauth or otpauth-migration URI: {preview!r}")
+    # Never echo the text itself: a QR code can hold a password or other secret.
+    kind = f"a {text.split(':', 1)[0][:20]!r} URI" if ":" in text else f"{len(text)} characters of text"
+    raise ValueError(f"not an otpauth or otpauth-migration URI (found {kind})")
 
 
 def _parse_lines(text: str, source: str) -> LoadResult:
@@ -90,7 +91,10 @@ def load_input(arg: str) -> LoadResult:
             return _parse_lines(sys.stdin.read(), "stdin")
         stripped = arg.strip()
         if stripped.lower().startswith("otpauth"):
-            return parse_text_payload(stripped, "argument")
+            try:
+                return parse_text_payload(stripped, "argument")
+            except ValueError as exc:  # the URI holds the secret: keep it out of the error
+                return LoadResult(errors=(f"otpauth URI argument: {exc}",))
         path = Path(arg).expanduser()
         if not path.is_file():
             return LoadResult(errors=(f"{arg!r} is neither a file nor an otpauth URI",))

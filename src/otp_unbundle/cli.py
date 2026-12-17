@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
@@ -140,14 +142,16 @@ def cmd_export(args: argparse.Namespace) -> int:
             target = write_directory(files, out, force=args.force)
             what = "folder"
     except (FileExistsError, ValueError, OSError) as exc:
-        err.print(f"[red]error:[/red] {exc}")
+        err.print(f"[red]error:[/red] {escape(str(exc))}")
         return 1
-    console.print(f"Wrote {len(merged.accounts)} account(s) to {what}: [bold]{target}[/bold]")
+    console.print(f"Wrote {len(merged.accounts)} account(s) to {what}: [bold]{escape(str(target))}[/bold]")
     err.print(f"[bold red]{SECRET_WARNING}[/bold red]")
     if not args.encrypt:
+        delete = escape(f"rm -rf -- {shlex.quote(str(target))}")
         err.print(
-            f"[red]Never commit or sync this folder. Delete it with:[/red] [bold]rm -rf {target}[/bold]",
+            f"[red]Never commit or sync this folder. Delete it with:[/red] [bold]{delete}[/bold]",
             highlight=False,
+            soft_wrap=True,  # no hard line breaks inside a command meant to be copied
         )
     if args.show_qr:
         show_qr_walkthrough(merged.accounts, args.current_code)
@@ -209,7 +213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         err.print("\n[dim]Interrupted.[/dim]")
         return 130
     except ValueError as exc:
-        err.print(f"[red]error:[/red] {exc}")
+        err.print(f"[red]error:[/red] {escape(str(exc))}")
         return 1
 
 

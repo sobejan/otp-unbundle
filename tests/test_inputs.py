@@ -174,3 +174,11 @@ def test_encrypted_zip_needs_password(tmp_path: Path, accounts) -> None:
 def test_slugify() -> None:
     assert slugify("Ünïcode Bank: me@x.com") == "unicode-bank-me-x-com"
     assert slugify("!!!") == "account"
+
+
+def test_errors_never_echo_the_secret() -> None:
+    uri = "otpauth://totp/Example:me?secret=NOT*BASE32*SECRET"
+    errors = load_input(uri).errors
+    assert errors and "NOT*BASE32" not in errors[0]
+    errors = load_input("otpauth-migration://offline?data=%%%SECRETDATA").errors
+    assert errors and "SECRETDATA" not in errors[0]
