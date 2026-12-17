@@ -89,3 +89,10 @@ def test_account_validation() -> None:
         OtpAccount(secret="")
     with pytest.raises(ValueError):
         OtpAccount(secret="JBSWY3DPEHPK3PXP", digits=5)
+
+
+def test_hotp_code_uses_the_stored_counter() -> None:
+    # RFC 4226 appendix D: secret "12345678901234567890", counter 5 -> 254676
+    account = OtpAccount(secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", type="hotp", counter=5)
+    assert current_code(account) == "254676"
+    assert seconds_left(account) == 0

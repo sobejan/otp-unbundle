@@ -74,3 +74,16 @@ def test_version_flag(capsys) -> None:
         cli.main(["--version"])
     assert exit_info.value.code == 0
     assert "otp-unbundle" in capsys.readouterr().out
+
+
+def test_show_qr_prints_each_account_without_a_terminal(capsys) -> None:
+    assert cli.main(["decode", *sample_migration_uris(), "--show-qr", "--current-code"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Setup key:") == len(SAMPLE_ACCOUNTS)
+    assert "█" in out and "Code now:" in out
+
+
+def test_export_can_show_codes_after_writing(tmp_path: Path, capsys, monkeypatch) -> None:
+    monkeypatch.setattr(cli.console, "width", 200)  # keep the table on one line per account
+    assert cli.main(["export", *sample_migration_uris(), "--out", str(tmp_path / "o"), "--current-code"]) == 0
+    assert "839451" in capsys.readouterr().out  # the sample HOTP account at counter 5

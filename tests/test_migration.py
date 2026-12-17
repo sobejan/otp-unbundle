@@ -14,7 +14,7 @@ from otp_unbundle.migration import (
     parse_payload,
 )
 from otp_unbundle.models import base32_to_bytes, bytes_to_base32
-from otp_unbundle.protobuf import encode_field, encode_varint, iter_fields, read_varint
+from otp_unbundle.protobuf import ProtobufError, encode_field, encode_varint, iter_fields, read_varint
 
 # --- protobuf ---------------------------------------------------------------
 
@@ -144,3 +144,63 @@ def test_extract_data_param_keeps_plus_signs() -> None:
 def test_missing_data_param_is_an_error() -> None:
     with pytest.raises(ValueError, match="data="):
         parse_migration_uri("otpauth-migration://offline?foo=bar")
+
+
+# --- protobuf edge cases ----------------------------------------------------------
+
+
+def test_iter_fields_skips_fixed64_and_fixed32() -> None:
+    fixed64 = encode_varint(9 << 3 | 1) + bytes(8)
+    fixed32 = encode_varint(10 << 3 | 5) + bytes(4)
+    blob = fixed64 + encode_field(1, b"x") + fixed32 + encode_field(2, 7)
+    assert list(iter_fields(blob)) == [(1, 2, b"x"), (2, 0, 7)]
+
+
+@pytest.mark.parametrize(
+    "blob",
+    [
+        encode_varint(9 << 3 | 1) + bytes(7),  # fixed64 cut short
+        encode_varint(10 << 3 | 5) + bytes(3),  # fixed32 cut short
+        encode_varint(0 << 3 | 0) + b"\x01",  # field number 0
+        encode_varint(1 << 3 | 3),  # start-group wire type
+        encode_varint(1 << 3 | 0) + b"\xff" * 10,  # varint longer than 64 bits
+        encode_varint(1 << 3 | 0) + b"\x80",  # varint without its last byte
+    ],
+    ids=["fixed64", "fixed32", "field-0", "group", "long-varint", "cut-varint"],
+)
+def test_iter_fields_rejects_malformed_input(blob: bytes) -> None:
+    with pytest.raises(ProtobufError):
+        list(iter_fields(blob))
+
+
+def test_encode_handles_negative_and_bool() -> None:
+    assert read_varint(encode_varint(-1), 0)[0] == 2**64 - 1
+    assert encode_field(3, True) == encode_field(3, 1)
+
+
+def test_corrupt_payload_is_a_value_error() -> None:
+    with pytest.raises(ValueError, match="corrupt"):
+        parse_payload(encode_field(1, b"\x0a\x05ab"))  # inner secret claims 5 bytes, has 2
+
+
+def test_account_without_secret_is_rejected() -> None:
+    with pytest.raises(ValueError, match="empty secret"):
+        parse_payload(encode_field(1, encode_field(2, "Example:me")))
+
+
+def test_non_migration_uri_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        parse_migration_uri("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP")
+
+
+def test_batches_with_different_ids_are_checked_separately(accounts) -> None:
+    from otp_unbundle.inputs import load_inputs, merge_accounts
+
+    uris = [
+        build_migration_uri(accounts[:1], batch_size=2, batch_index=0, batch_id=1),
+        build_migration_uri(accounts[1:2], batch_size=2, batch_index=1, batch_id=1),
+        build_migration_uri(accounts[2:3], batch_size=3, batch_index=1, batch_id=2),
+    ]
+    warnings = merge_accounts(load_inputs(uris)).warnings
+    assert len(warnings) == 1
+    assert "Export 2 has 3 QR codes" in warnings[0] and "1, 3" in warnings[0]

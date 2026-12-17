@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
+const { pathToFileURL } = require("node:url");
 
 const root = path.resolve(__dirname, "..", "..");
 const context = { TextEncoder, TextDecoder, atob, btoa, crypto: webcrypto, BigInt };
@@ -76,6 +77,74 @@ async function main() {
     }
     assert.match(notices, /Apache License\s+Version 2\.0/, "jsQR's Apache-2.0 text is included");
   }
+
+  // 7. Protobuf reader: skips fixed-width fields, rejects malformed input.
+  const bytes = (...b) => Uint8Array.from(b);
+  const fields = encoding.readFields(bytes(0x49, 0, 0, 0, 0, 0, 0, 0, 0, 0x0a, 1, 0x78, 0x55, 0, 0, 0, 0, 0x10, 7));
+  assert.deepEqual(Array.from(fields, (f) => [f.field, f.wire]), [[1, 2], [2, 0]]);
+  const malformed = {
+    "fixed64 cut short": bytes(0x49, 0, 0, 0),
+    "fixed32 cut short": bytes(0x55, 0, 0),
+    "field 0": bytes(0x00, 1),
+    "group wire type": bytes(0x0b),
+    "varint over 64 bits": bytes(0x08, ...Array(10).fill(0xff)),
+    "length past the end": bytes(0x0a, 5, 1, 2),
+  };
+  for (const [name, buf] of Object.entries(malformed)) {
+    assert.throws(() => encoding.readFields(buf), /./, name); // errors come from the vm realm: match the message
+  }
+  assert.throws(() => A.parseMigrationUri("otpauth-migration://offline?data=", "x"), /no data=/);
+  assert.throws(() => A.parseMigrationUri("otpauth-migration://offline?data=!!!", "x"), /Base64/);
+
+  // 8. Other apps' JSON exports.
+  const s1 = all[0].secret;
+  const aegis = { header: {}, db: { entries: [
+    { type: "totp", name: "me", issuer: "Aegis Co", info: { secret: s1, algo: "SHA1", digits: 6, period: 30 } },
+    { type: "steam", name: "bad", issuer: "X", info: { secret: s1 } },
+  ] } };
+  const fromAegis = A.fromJson(JSON.stringify(aegis), "a.json");
+  assert.equal(fromAegis.accounts.length, 1);
+  assert.equal(fromAegis.accounts[0].issuer, "Aegis Co");
+  assert.match(fromAegis.warnings[0], /Aegis: skipped entry #2/);
+  assert.throws(() => A.fromJson(JSON.stringify({ header: {}, db: "ciphertext" })), /encrypted/);
+  const twofas = { services: [{ name: "Two", secret: s1, otp: { account: "me", digits: 8, algorithm: "SHA256" } }] };
+  assert.deepEqual(
+    (({ issuer, account, digits, algorithm }) => ({ issuer, account, digits, algorithm }))(A.fromJson(JSON.stringify(twofas)).accounts[0]),
+    { issuer: "Two", account: "me", digits: 8, algorithm: "SHA256" }
+  );
+  assert.throws(() => A.fromJson(JSON.stringify({ servicesEncrypted: "x" })), /encrypted/);
+  assert.equal(A.fromJson(JSON.stringify([{ name: "Authy:me", secret: s1 }])).accounts[0].issuer, "Authy");
+  assert.equal(A.fromJson(JSON.stringify({ deep: { list: [A.buildUri(all[1])] } })).accounts[0].issuer, "Demo Mail");
+  assert.throws(() => A.fromJson("{not json"), /not valid JSON/);
+  assert.throws(() => A.fromJson("{}"), /No accounts found/);
+
+  // 9. The web store: parsing, batch merging, dedupe, missing-batch warnings. State is never mutated.
+  globalThis.window = context;
+  const store = await import(pathToFileURL(path.join(root, "web/src/lib/accounts-store.js")).href);
+  const sample = store.parseText(store.sampleText(), "Sample");
+  assert.deepEqual(sample.accounts.map((a) => a.secret), all.map((a) => a.secret), "web sample == CLI sample");
+  assert.equal(sample.batches.length, 2);
+  assert.match(store.parseText("hello", "x").errors[0], /no otpauth/);
+  const mixed = store.parseText(`${uris[0]}\notpauth://totp/bad?secret=@@\n${A.buildUri(all[4])}`, "mix");
+  assert.equal(mixed.accounts.length, 4);
+  assert.equal(mixed.errors.length, 1);
+
+  const first = store.absorb(store.EMPTY_STATE, store.parseText(uris[0], "a"));
+  assert.equal(first.added, 3);
+  assert.deepEqual(store.EMPTY_STATE.accounts, [], "absorb does not mutate the previous state");
+  assert.ok(Object.isFrozen(first.state));
+  assert.deepEqual(store.missingBatchWarnings(first.state.batches), ["This export has 2 QR codes. Still missing: QR code 2."]);
+  const again = store.absorb(first.state, store.parseText(uris[0], "a"));
+  assert.deepEqual([again.added, again.duplicates, again.state.accounts.length], [0, 3, 3]);
+  const both = store.absorb(again.state, store.mergeFound([store.parseText(uris[1], "b")]));
+  assert.equal(both.state.accounts.length, 5);
+  assert.deepEqual(store.missingBatchWarnings(both.state.batches), []);
+  assert.deepEqual(store.missingBatchWarnings([{ batchSize: 1, batchIndex: 0, batchId: 0 }]), []);
+
+  // 10. Clearing the page also drops cached HMAC keys.
+  assert.equal(typeof output.clearKeys, "function");
+  output.clearKeys();
+  assert.equal(await output.currentCode(all[3]), "839451");
 
   console.log("web core: all checks passed");
 }
