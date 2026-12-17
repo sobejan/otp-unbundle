@@ -166,6 +166,7 @@ function Workspace({ mode, onToggleMode }) {
   };
 
   const clearAll = () => {
+    window.OTPU.output.clearKeys();
     setState(EMPTY_STATE);
     setNotices([]);
     setKeysRevealed(false);

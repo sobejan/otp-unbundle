@@ -11,6 +11,9 @@
 
   const keyCache = new Map();
 
+  /** Forget every cached HMAC key, e.g. when the user clears the page. */
+  const clearKeys = () => keyCache.clear();
+
   async function hmacKey(account) {
     const id = account.algorithm + ":" + account.secret;
     if (!keyCache.has(id)) {
@@ -151,5 +154,5 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  ns.output = { currentCode, secondsLeft, drawQr, pngBlob, svgText, buildZip, download, slugify, folderName };
+  ns.output = { clearKeys, currentCode, secondsLeft, drawQr, pngBlob, svgText, buildZip, download, slugify, folderName };
 })((window.OTPU = window.OTPU || {}));
