@@ -17,9 +17,9 @@ It comes in two forms that work the same way:
 | Input | drag & drop, paste screenshot, paste URL, **live webcam scan** | image files, URLs, text/JSON files, stdin |
 | Output | account cards with live codes, PNG per account, ZIP of everything | table, terminal QR codes, folders with PNG/SVG/URI, CSV/JSON, encrypted ZIP |
 
-![Web app home](docs/web-home.png)
+![Web app home](docs/web-app-home.png)
 
-![Decoded accounts in the web app](docs/web-accounts.png)
+![Decoded accounts in the web app](docs/web-app-accounts.png)
 
 ![CLI decode output](docs/cli-decode.svg)
 
