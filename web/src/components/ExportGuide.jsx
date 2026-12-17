@@ -1,8 +1,3 @@
-import { Heading } from "@astryxdesign/core/Heading";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
-
 const STEPS = [
   ["Open the export screen", "In Google Authenticator, open the menu and choose Transfer accounts, then Export accounts."],
   ["Pick accounts", "Select the accounts and tap Next. More than about ten accounts are split across several QR codes."],
@@ -10,23 +5,22 @@ const STEPS = [
   ["Import and verify", "Scan each account's new QR code in your new app and check the code matches before deleting anything."],
 ];
 
+/** The export steps as an MD3 three-line list with numbered leading elements. */
 export function ExportGuide() {
   return (
-    <VStack gap={4} paddingBlock={1}>
-      <Heading level={2}>Getting the export out of Google Authenticator</Heading>
-      <VStack as="ol" gap={4} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+    <section className="export-guide" aria-labelledby="guide-heading">
+      <h2 id="guide-heading" className="t-headline-small">Getting the export out of Google Authenticator</h2>
+      <ol className="step-list">
         {STEPS.map(([title, body], i) => (
-          <HStack as="li" key={title} gap={3} align="start">
-            <span className="step-number">
-              <Text type="label" color="secondary" hasTabularNumbers>{`${i + 1}.`}</Text>
-            </span>
-            <VStack gap={0.5}>
-              <Text type="label">{title}</Text>
-              <Text type="supporting" color="secondary">{body}</Text>
-            </VStack>
-          </HStack>
+          <li key={title} className="step-list__item">
+            <span className="step-list__number" aria-hidden="true">{i + 1}</span>
+            <div className="step-list__text">
+              <p className="t-title-medium">{title}</p>
+              <p className="t-body-medium on-surface-variant">{body}</p>
+            </div>
+          </li>
         ))}
-      </VStack>
-    </VStack>
+      </ol>
+    </section>
   );
 }
