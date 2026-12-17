@@ -1,5 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { thirdPartyLicenses } from "./build/third-party-licenses.js";
+
+const FONT_LICENSE = "node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt";
 
 // The page must work offline, under a strict CSP, and when opened straight from disk.
 const CSP = [
@@ -40,7 +43,7 @@ function offlineHtml() {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), offlineHtml()],
+  plugins: [react(), offlineHtml(), thirdPartyLicenses({ fontLicense: FONT_LICENSE })],
   build: {
     outDir: "dist",
     emptyOutDir: true,

@@ -10,6 +10,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Layout } from "@astryxdesign/core/Layout";
+import { Link } from "@astryxdesign/core/Link";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
@@ -270,7 +271,8 @@ function Workspace({ mode, onToggleMode }) {
       ) : null}
 
       <Text type="supporting" color="secondary">
-        MIT licensed. Also available as a Python CLI. Everything you add stays in this tab and is gone when you close it.
+        MIT licensed (<Link href="./THIRD_PARTY_LICENSES.txt" label="third-party licenses" />). Also available as a
+        Python CLI. Everything you add stays in this tab and is gone when you close it.
       </Text>
     </VStack>
   );

@@ -70,6 +70,11 @@ async function main() {
   if (pages.includes("web/dist/index.html")) {
     const built = fs.readFileSync(path.join(root, "web/dist/index.html"), "utf8");
     assert.match(built, /http-equiv="Content-Security-Policy"[^>]+connect-src 'none'/, "built page has the CSP");
+    const notices = fs.readFileSync(path.join(root, "web/dist/THIRD_PARTY_LICENSES.txt"), "utf8");
+    for (const name of ["jsqr", "jszip", "qrcode-generator", "react-dom", "@astryxdesign/core", "Figtree"]) {
+      assert.ok(notices.includes(name), `THIRD_PARTY_LICENSES.txt covers ${name}`);
+    }
+    assert.match(notices, /Apache License\s+Version 2\.0/, "jsQR's Apache-2.0 text is included");
   }
 
   console.log("web core: all checks passed");

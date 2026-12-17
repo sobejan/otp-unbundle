@@ -178,4 +178,4 @@ Tests only use generated dummy accounts; never add real secrets to `tests/` or `
 
 ## License
 
-[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator and JSZip are MIT, jsQR is Apache-2.0, and the Figtree font is OFL-1.1 (its license ships with the build as `figtree-LICENSE.txt`).
+[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator and JSZip are MIT, jsQR is Apache-2.0, and the Figtree font is OFL-1.1. Every build ships their full license texts as `THIRD_PARTY_LICENSES.txt`, linked from the page footer.
