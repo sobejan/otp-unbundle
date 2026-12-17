@@ -7,6 +7,9 @@ from otp_unbundle.models import OtpAccount, split_label
 from otp_unbundle.otpauth import build_uri, parse_uri
 from otp_unbundle.totp import current_code, seconds_left
 
+# The published RFC 4226 / RFC 6238 test secret "12345678901234567890" in Base32. Not a real key.
+RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"  # gitleaks:allow
+
 
 def test_build_totp_uri(accounts) -> None:
     uri = build_uri(accounts[0])
@@ -79,7 +82,7 @@ def test_split_label(name: str, issuer: str, expected: tuple[str, str]) -> None:
 
 def test_current_code_matches_rfc6238_vector() -> None:
     # RFC 6238 test secret "12345678901234567890", T=59 -> 94287082 (SHA1, 8 digits)
-    account = OtpAccount(secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", digits=8)
+    account = OtpAccount(secret=RFC_SECRET, digits=8)
     assert current_code(account, now=59) == "94287082"
     assert seconds_left(account, now=59) == 1
 
@@ -93,6 +96,6 @@ def test_account_validation() -> None:
 
 def test_hotp_code_uses_the_stored_counter() -> None:
     # RFC 4226 appendix D: secret "12345678901234567890", counter 5 -> 254676
-    account = OtpAccount(secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", type="hotp", counter=5)
+    account = OtpAccount(secret=RFC_SECRET, type="hotp", counter=5)
     assert current_code(account) == "254676"
     assert seconds_left(account) == 0

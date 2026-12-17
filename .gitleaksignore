@@ -1,0 +1,4 @@
+# The public RFC 4226 / RFC 6238 test secret in tests/test_otpauth.py, as committed before it
+# moved into one RFC_SECRET constant marked gitleaks:allow. Not a real key.
+cd5a1b19707aaf547f5db07a214dfb7692265add:tests/test_otpauth.py:generic-api-key:82
+a960534c30c01169d043ae03cb9dd2a907c69d78:tests/test_otpauth.py:generic-api-key:96

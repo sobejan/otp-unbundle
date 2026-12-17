@@ -6,7 +6,7 @@ sample/
 /*.jpg
 /*.jpeg
 /*.heic
-/*.zip
+*.zip
 accounts.csv
 accounts.json
 otp-unbundle-accounts.zip
