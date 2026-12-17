@@ -1,0 +1,176 @@
+# otp-unbundle
+
+**Split Google Authenticator export QR codes into individual 2FA accounts, offline.**
+
+Google Authenticator's *Transfer accounts → Export accounts* packs many accounts into `otpauth-migration://offline?data=…` QR codes, and only Google Authenticator can read them. `otp-unbundle` decodes those QR codes and gives you, for **each** account:
+
+1. its **Base32 setup key** (the secret),
+2. a standard **`otpauth://totp/…` URI**,
+3. its **own QR code** (PNG + SVG) that any authenticator app can scan: Google Authenticator, Authy, 1Password, Bitwarden, Aegis, 2FAS, Microsoft Authenticator, Proton Pass, and so on.
+
+It comes in two forms that work the same way:
+
+| | **Web app** | **CLI** |
+|---|---|---|
+| Where | [sobejan.github.io/otp-unbundle](https://sobejan.github.io/otp-unbundle/) (or open `web/index.html` locally) | `pipx install .` → `otp-unbundle` |
+| Runs | 100% in your browser, zero network requests | 100% on your machine |
+| Input | drag & drop, paste screenshot, paste URL, **live webcam scan** | image files, URLs, text/JSON files, stdin |
+| Output | account cards with live codes, PNG per account, ZIP of everything | table, terminal QR codes, folders with PNG/SVG/URI, CSV/JSON, encrypted ZIP |
+
+![Web app home](docs/web-home.png)
+
+![Decoded accounts in the web app](docs/web-accounts.png)
+
+![CLI decode output](docs/cli-decode.svg)
+
+---
+
+## Getting the export QR out of Google Authenticator
+
+1. Open Google Authenticator, tap the menu (**☰** on iOS, **⋮** on Android) and choose **Transfer accounts → Export accounts**.
+2. Select the accounts you want and tap **Next**. With more than about 10 accounts, Google splits the export across **several QR codes** ("1 of 3", "2 of 3", …). You need all of them.
+3. Get the QR codes to otp-unbundle:
+   - **iPhone:** take screenshots.
+   - **Android:** screenshots are blocked on that screen. Use the web app's **Scan with camera** on a second device (laptop webcam or another phone), or photograph the screen.
+4. Feed every QR code in. Batches are merged, duplicates removed, and you get a warning if one of the batch's QR codes is missing.
+
+> Try it first without touching a real account: the repo ships a sample export made of fake accounts in [`examples/`](examples/), and the web app has a **Try a sample** button.
+
+---
+
+## Web app
+
+**Use it:** <https://sobejan.github.io/otp-unbundle/>
+
+- **Add your export** any way you like: drop screenshots or photos (several QR codes in one image is fine), paste a screenshot with ⌘V / Ctrl+V, paste the `otpauth-migration://` or `otpauth://` URL, scan live with your webcam (one batch after another), or drop an Aegis / 2FAS / Authy-style JSON export.
+- **Each account becomes a card** with issuer, account name, a masked setup key with Reveal and Copy, the QR code to scan with your new app, the live code with a countdown so you can check it matches, and a Download PNG button.
+- **Download all as ZIP** gives the same layout as the CLI: one folder per account with `qr.png`, `qr.svg`, `uri.txt`, plus `accounts.csv` and `accounts.json`.
+
+**Why you can trust it with secrets:**
+
+- Plain HTML, CSS and vanilla JS. No build step, no framework, no tracking, nothing loaded from a CDN. The three libraries it uses ([jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), [JSZip](https://github.com/Stuk/jszip)) are vendored in [`web/vendor/`](web/vendor/).
+- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`) means the browser itself **refuses** any network request the page might try to make.
+- It works with WiFi off: load the page, switch off your network, then use it. The badge at the top tells you when you are offline.
+- Want to skip GitHub Pages entirely? Download the repo and open `web/index.html` straight from disk.
+
+## CLI
+
+### Install
+
+```bash
+# needs Python 3.9+ and pipx (brew install pipx / apt install pipx)
+git clone https://github.com/sobejan/otp-unbundle.git
+cd otp-unbundle
+pipx install .
+# optional extras: HEIC photos, and the zbar QR decoder as a second engine
+pipx install ".[heic]"          # or ".[heic,zbar]" (zbar also needs: brew install zbar)
+```
+
+### Commands
+
+```bash
+# Show every account: issuer, account, setup key, algorithm, digits, period
+otp-unbundle decode export-1.png export-2.png
+
+# Add the live code for each account, to compare with the old app before deleting anything
+otp-unbundle decode export-*.png --current-code
+
+# Show each account's QR in the terminal, one at a time: scan, press Enter, next
+otp-unbundle decode export-*.png --show-qr --current-code
+
+# Write one folder per account (qr.png, qr.svg, uri.txt) + accounts.csv + accounts.json
+otp-unbundle export export-*.png --out ./out
+
+# Same, but straight into an AES-256 encrypted zip (asks for a password; no plaintext on disk)
+otp-unbundle export export-*.png --out ./accounts.zip --encrypt
+
+# Inputs can be mixed: images, raw URLs, text files of URLs, JSON exports, or stdin
+otp-unbundle decode "otpauth-migration://offline?data=CjEKCk..." urls.txt aegis-export.json
+pbpaste | otp-unbundle decode -
+
+# Generate the fake sample export QR codes to try things out
+otp-unbundle sample --out ./sample
+```
+
+`export` output:
+
+```
+out/
+├── 01-acme-cloud-alice-example-com/
+│   ├── qr.png
+│   ├── qr.svg
+│   └── uri.txt
+├── 02-demo-mail-alice/
+│   └── …
+├── accounts.csv
+└── accounts.json
+```
+
+Files are written with owner-only permissions (`0600`), and `export` refuses to write into a non-empty folder unless you pass `--force`.
+
+### Supported inputs
+
+| Input | Notes |
+|---|---|
+| Google Authenticator export QR (`otpauth-migration://`) | PNG, JPG, WebP, HEIC (with `[heic]`), screenshots or photos, several QR codes per image, several batches |
+| `otpauth://totp/…` and `otpauth://hotp/…` | as QR images, pasted text or text files, so it doubles as a general QR ↔ URI converter |
+| Aegis | **plain** (unencrypted) JSON export |
+| 2FAS | **plain** `.2fas` / JSON export (no password) |
+| Authy | Authy has no official export. JSON produced by community extraction tools (a list of `{name, secret, digits}` objects, or anything containing `otpauth://` URIs) is accepted |
+
+Encrypted Aegis/2FAS exports are detected and you are told to re-export without encryption.
+
+---
+
+## Security notes
+
+Your 2FA secrets are as sensitive as your passwords: anyone with a setup key can generate your codes forever.
+
+- **Run it offline.** Use the CLI, or load the web app and turn WiFi off before adding your export.
+- **Verify before deleting.** Use `--current-code` (CLI) or the live code on each card (web) and check it matches the code in your old app before removing anything from it.
+- **Delete the output once imported.** `rm -rf out/` or delete the ZIP. Don't leave QR screenshots in your camera roll or cloud photo backup either.
+- **Never commit or sync output folders.** The `.gitignore` here blocks `out/`, root-level images, `accounts.csv` and `accounts.json`, but keep exports out of Dropbox, iCloud Drive, Google Drive and git repos in general.
+- Prefer `--encrypt` if the output has to exist for more than a few minutes.
+- Close the browser tab when you are done; nothing is stored in the page (no localStorage, no cookies, no service worker).
+
+---
+
+## How it works
+
+The `data=` parameter is Base64 of a protobuf `MigrationPayload`:
+
+```protobuf
+message MigrationPayload {
+  enum Algorithm  { ALGORITHM_UNSPECIFIED = 0; SHA1 = 1; SHA256 = 2; SHA512 = 3; MD5 = 4; }
+  enum DigitCount { DIGIT_COUNT_UNSPECIFIED = 0; SIX = 1; EIGHT = 2; }
+  enum OtpType    { OTP_TYPE_UNSPECIFIED = 0; HOTP = 1; TOTP = 2; }
+  message OtpParameters {
+    bytes secret = 1;  string name = 2;  string issuer = 3;
+    Algorithm algorithm = 4;  DigitCount digits = 5;  OtpType type = 6;  int64 counter = 7;
+  }
+  repeated OtpParameters otp_parameters = 1;
+  int32 version = 2;  int32 batch_size = 3;  int32 batch_index = 4;  int32 batch_id = 5;
+}
+```
+
+- Both the CLI ([`src/otp_unbundle/protobuf.py`](src/otp_unbundle/protobuf.py)) and the web app ([`web/js/core/encoding.js`](web/js/core/encoding.js)) use a tiny hand-written protobuf reader, so there is no compiled `protobuf` dependency or generated code.
+- Secret bytes become Base32 **without** `=` padding, which is what authenticator apps expect.
+- The `data=` value is percent-decoded but **never form-decoded**. `+` is a valid Base64 character, and turning it into a space (as `parse_qs`/`unquote_plus` do) is the most common bug in tools like this. Spaces that were already mangled, URL-safe Base64 and missing padding are all repaired.
+- Google often stores the name as `Issuer:account`; the duplicated issuer prefix is stripped so labels come out clean.
+- Batches are grouped by `batch_id`; if `batch_index` values are missing from `0..batch_size-1` you get a warning naming the missing QR codes.
+- Accounts are deduplicated on (type, secret, issuer, account).
+
+## Development
+
+```bash
+uv venv && uv pip install -e ".[dev]"   # or: python -m venv .venv && pip install -e ".[dev]"
+pytest                                   # Python tests: dummy secrets only
+node tests/web/core.test.js              # checks the web decoder agrees with the CLI
+python -m http.server -d web 8000        # serve the web app locally
+```
+
+Tests only use generated dummy accounts; never add real secrets to `tests/` or `examples/`. GitHub Actions runs both test suites on every push and deploys `web/` to GitHub Pages from `main`.
+
+## License
+
+[MIT](LICENSE). Vendored libraries keep their own licenses (jsQR: Apache-2.0, qrcode-generator: MIT, JSZip: MIT), included next to them in [`web/vendor/`](web/vendor/).

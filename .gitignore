@@ -1,0 +1,34 @@
+# --- Secrets: never commit exported accounts ---
+out/
+out-*/
+sample/
+/*.png
+/*.jpg
+/*.jpeg
+/*.heic
+/*.zip
+accounts.csv
+accounts.json
+otp-unbundle-accounts.zip
+uri.txt
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.egg-info/
+.coverage
+htmlcov/
+
+# --- Editors / OS / tools ---
+.DS_Store
+.idea/
+.vscode/
+.claude/
+node_modules/
