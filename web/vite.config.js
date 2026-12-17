@@ -1,0 +1,55 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// The page must work offline, under a strict CSP, and when opened straight from disk.
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  // Astryx's Layer injects one fixed <style id="astryx-layer-slide-rules"> for popover and
+  // toast motion. Allow exactly that block by hash instead of 'unsafe-inline'. Re-check the
+  // hash (the browser console prints it) whenever @astryxdesign/core is upgraded.
+  "style-src 'self' 'sha256-7RCzpugkJ4JcWivB/25TI7s8Lxo575bXK3fGWOd+B9E='",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "media-src 'self' blob: mediastream:",
+  "connect-src 'none'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+  "manifest-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
+/** Production only: add the CSP and emit a classic deferred script so file:// works. */
+function offlineHtml() {
+  return {
+    name: "otp-unbundle-offline-html",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        return html
+          .replace("<!-- CSP -->", `<meta http-equiv="Content-Security-Policy" content="${CSP}">`)
+          .replace(/<script type="module" crossorigin/g, "<script defer")
+          .replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"');
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  base: "./",
+  plugins: [react(), offlineHtml()],
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    modulePreload: false,
+    cssCodeSplit: false,
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: { format: "iife", inlineDynamicImports: true },
+    },
+  },
+});

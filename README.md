@@ -12,7 +12,7 @@ It comes in two forms that work the same way:
 
 | | **Web app** | **CLI** |
 |---|---|---|
-| Where | [sobejan.github.io/otp-unbundle](https://sobejan.github.io/otp-unbundle/) (or open `web/index.html` locally) | `pipx install .` → `otp-unbundle` |
+| Where | [sobejan.github.io/otp-unbundle](https://sobejan.github.io/otp-unbundle/) (or build it and open `web/dist/index.html` locally) | `pipx install .` → `otp-unbundle` |
 | Runs | 100% in your browser, zero network requests | 100% on your machine |
 | Input | drag & drop, paste screenshot, paste URL, **live webcam scan** | image files, URLs, text/JSON files, stdin |
 | Output | account cards with live codes, PNG per account, ZIP of everything | table, terminal QR codes, folders with PNG/SVG/URI, CSV/JSON, encrypted ZIP |
@@ -31,10 +31,10 @@ It comes in two forms that work the same way:
 2. Select the accounts you want and tap **Next**. With more than about 10 accounts, Google splits the export across **several QR codes** ("1 of 3", "2 of 3", …). You need all of them.
 3. Get the QR codes to otp-unbundle:
    - **iPhone:** take screenshots.
-   - **Android:** screenshots are blocked on that screen. Use the web app's **Scan with camera** on a second device (laptop webcam or another phone), or photograph the screen.
+   - **Android:** screenshots are blocked on that screen. Use the web app's **Camera** tab on a second device (laptop webcam or another phone), or photograph the screen.
 4. Feed every QR code in. Batches are merged, duplicates removed, and you get a warning if one of the batch's QR codes is missing.
 
-> Try it first without touching a real account: the repo ships a sample export made of fake accounts in [`examples/`](examples/), and the web app has a **Try a sample** button.
+> Try it first without touching a real account: the repo ships a sample export made of fake accounts in [`examples/`](examples/), and the web app has a **Load sample** button.
 
 ---
 
@@ -43,15 +43,15 @@ It comes in two forms that work the same way:
 **Use it:** <https://sobejan.github.io/otp-unbundle/>
 
 - **Add your export** any way you like: drop screenshots or photos (several QR codes in one image is fine), paste a screenshot with ⌘V / Ctrl+V, paste the `otpauth-migration://` or `otpauth://` URL, scan live with your webcam (one batch after another), or drop an Aegis / 2FAS / Authy-style JSON export.
-- **Each account becomes a card** with issuer, account name, a masked setup key with Reveal and Copy, the QR code to scan with your new app, the live code with a countdown so you can check it matches, and a Download PNG button.
+- **Each account becomes a card** with issuer, account name, a masked setup key with Show and Copy, the QR code to scan with your new app, the live code with a countdown so you can check it matches, and a Download PNG button.
 - **Download all as ZIP** gives the same layout as the CLI: one folder per account with `qr.png`, `qr.svg`, `uri.txt`, plus `accounts.csv` and `accounts.json`.
 
 **Why you can trust it with secrets:**
 
-- Plain HTML, CSS and vanilla JS. No build step, no framework, no tracking, nothing loaded from a CDN. The three libraries it uses ([jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), [JSZip](https://github.com/Stuk/jszip)) are vendored in [`web/vendor/`](web/vendor/).
-- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`) means the browser itself **refuses** any network request the page might try to make.
+- Built with React and Meta's [Astryx](https://github.com/meta/astryx) design system, bundled by Vite into one local script, one stylesheet and the font files. No tracking, nothing loaded from a CDN. The decoder itself ([`web/src/core/`](web/src/core/)) is dependency-free vanilla JS; the only other libraries are [jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [JSZip](https://github.com/Stuk/jszip), pinned in [`web/package-lock.json`](web/package-lock.json).
+- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`, no `unsafe-inline`) means the browser itself **refuses** any network request the page might try to make. It is set in [`web/vite.config.js`](web/vite.config.js).
 - It works with WiFi off: load the page, switch off your network, then use it. The badge at the top tells you when you are offline.
-- Want to skip GitHub Pages entirely? Download the repo and open `web/index.html` straight from disk.
+- Want to skip GitHub Pages entirely? Build it (`cd web && npm ci && npm run build`) and open `web/dist/index.html` straight from disk.
 
 ## CLI
 
@@ -153,7 +153,7 @@ message MigrationPayload {
 }
 ```
 
-- Both the CLI ([`src/otp_unbundle/protobuf.py`](src/otp_unbundle/protobuf.py)) and the web app ([`web/js/core/encoding.js`](web/js/core/encoding.js)) use a tiny hand-written protobuf reader, so there is no compiled `protobuf` dependency or generated code.
+- Both the CLI ([`src/otp_unbundle/protobuf.py`](src/otp_unbundle/protobuf.py)) and the web app ([`web/src/core/encoding.js`](web/src/core/encoding.js)) use a tiny hand-written protobuf reader, so there is no compiled `protobuf` dependency or generated code.
 - Secret bytes become Base32 **without** `=` padding, which is what authenticator apps expect.
 - The `data=` value is percent-decoded but **never form-decoded**. `+` is a valid Base64 character, and turning it into a space (as `parse_qs`/`unquote_plus` do) is the most common bug in tools like this. Spaces that were already mangled, URL-safe Base64 and missing padding are all repaired.
 - Google often stores the name as `Issuer:account`; the duplicated issuer prefix is stripped so labels come out clean.
@@ -165,12 +165,13 @@ message MigrationPayload {
 ```bash
 uv venv && uv pip install -e ".[dev]"   # or: python -m venv .venv && pip install -e ".[dev]"
 pytest                                   # Python tests: dummy secrets only
-node tests/web/core.test.js              # checks the web decoder agrees with the CLI
-python -m http.server -d web 8000        # serve the web app locally
+(cd web && npm ci && npm run dev)       # web app with hot reload
+(cd web && npm run build)               # offline build in web/dist
+node tests/web/core.test.js              # web decoder agrees with the CLI; checks the CSP
 ```
 
-Tests only use generated dummy accounts; never add real secrets to `tests/` or `examples/`. GitHub Actions runs both test suites on every push and deploys `web/` to GitHub Pages from `main`.
+Tests only use generated dummy accounts; never add real secrets to `tests/` or `examples/`. GitHub Actions runs both test suites on every push and builds and deploys `web/dist` to GitHub Pages from `main`.
 
 ## License
 
-[MIT](LICENSE). Vendored libraries keep their own licenses (jsQR: Apache-2.0, qrcode-generator: MIT, JSZip: MIT), included next to them in [`web/vendor/`](web/vendor/).
+[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator and JSZip are MIT, jsQR is Apache-2.0, and the Figtree font is OFL-1.1 (its license ships with the build as `figtree-LICENSE.txt`).

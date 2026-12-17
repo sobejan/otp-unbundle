@@ -32,3 +32,4 @@ htmlcov/
 .vscode/
 .claude/
 node_modules/
+web/dist/

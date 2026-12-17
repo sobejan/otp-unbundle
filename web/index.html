@@ -3,147 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- CSP -->
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b0d10">
-  <meta name="description" content="Split Google Authenticator export QR codes into individual accounts, setup keys and QR codes. Runs 100% in your browser, offline.">
-  <title>otp-unbundle · split Google Authenticator exports offline</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/app.css">
-  <script src="vendor/jsQR.js" defer></script>
-  <script src="vendor/qrcode.js" defer></script>
-  <script src="vendor/jszip.min.js" defer></script>
-  <script src="js/core/encoding.js" defer></script>
-  <script src="js/core/accounts.js" defer></script>
-  <script src="js/core/output.js" defer></script>
-  <script src="js/core/scan.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <meta name="description" content="Split Google Authenticator export QR codes into individual accounts, setup keys and QR codes. Runs entirely in your browser, offline.">
+  <title>otp-unbundle · split Google Authenticator exports</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 </head>
 <body>
-  <a class="skip" href="#input-heading">Skip to the tool</a>
-
-  <header class="masthead">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/><rect x="18" y="2" width="12" height="12" rx="2"/><rect x="2" y="18" width="12" height="12" rx="2"/><rect class="brand-split" x="20" y="20" width="10" height="10" rx="2"/></svg>
-      <span class="brand-name">otp<span class="brand-dash">-</span>unbundle</span>
-    </div>
-    <p class="net-status" id="net-status" role="status"><span class="net-dot" aria-hidden="true"></span><span id="net-text">Checking connection…</span></p>
-  </header>
-
-  <main>
-    <section class="hero" aria-labelledby="hero-heading">
-      <h1 id="hero-heading">One export QR in.<br><em>Every account out.</em></h1>
-      <p class="lede">Google Authenticator bundles your 2FA accounts into <code>otpauth-migration://</code> QR codes that only Google Authenticator can read. This splits them into a setup key and a standard QR code per account, for any authenticator app.</p>
-      <aside class="privacy" aria-label="Privacy">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-        <div>
-          <strong>Everything happens in your browser. Nothing is uploaded.</strong>
-          <span>No server, no analytics, no network requests: the page's security policy blocks them all. Load it once, turn WiFi off, and it keeps working.</span>
-        </div>
-      </aside>
-    </section>
-
-    <section class="intake" aria-labelledby="input-heading">
-      <h2 id="input-heading" class="section-label">1 · Add your export</h2>
-      <div class="intake-grid">
-        <label class="drop" id="drop" for="file-input">
-          <input id="file-input" type="file" accept="image/*,.heic,.heif,.json,.2fas,.txt" multiple>
-          <span class="drop-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48"><path d="M6 14V8a2 2 0 0 1 2-2h6M34 6h6a2 2 0 0 1 2 2v6M42 34v6a2 2 0 0 1-2 2h-6M14 42H8a2 2 0 0 1-2-2v-6"/><rect x="15" y="15" width="7" height="7" rx="1"/><rect x="26" y="15" width="7" height="7" rx="1"/><rect x="15" y="26" width="7" height="7" rx="1"/><path d="M27 27h6v6"/></svg>
-          </span>
-          <span class="drop-title">Drop export screenshots here</span>
-          <span class="drop-hint">or <u>choose files</u> · paste with <kbd id="paste-key">Ctrl</kbd> <kbd>V</kbd> · PNG, JPG, HEIC, several QR codes per image is fine · Aegis / 2FAS / Authy JSON</span>
-        </label>
-
-        <div class="side-inputs">
-          <form class="paste" id="paste-form">
-            <label for="paste-text" class="mini-label">Paste a URL</label>
-            <textarea id="paste-text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="otpauth-migration://offline?data=…&#10;otpauth://totp/…"></textarea>
-            <button type="submit" class="btn">Decode</button>
-          </form>
-          <div class="side-actions">
-            <button type="button" class="btn btn-ghost" id="camera-btn" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              Scan with camera
-            </button>
-            <button type="button" class="btn btn-ghost" id="sample-btn">Try a sample (fake accounts)</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="camera" id="camera" hidden>
-        <video id="camera-video" muted playsinline></video>
-        <div class="camera-frame" aria-hidden="true"></div>
-        <p class="camera-status" id="camera-status" role="status">Point the camera at an export QR code. Scan each one in turn.</p>
-        <button type="button" class="btn" id="camera-stop">Stop camera</button>
-      </div>
-
-      <ul class="messages" id="messages" aria-live="polite"></ul>
-    </section>
-
-    <section class="results" id="results" aria-labelledby="results-heading" hidden>
-      <div class="results-bar">
-        <h2 id="results-heading" class="section-label">2 · Your accounts <span class="count" id="count">0</span></h2>
-        <div class="results-actions">
-          <label class="toggle"><input type="checkbox" id="reveal-all"> Reveal all keys</label>
-          <button type="button" class="btn" id="zip-btn">Download all as ZIP</button>
-          <button type="button" class="btn btn-danger" id="clear-btn">Clear everything</button>
-        </div>
-      </div>
-      <p class="secret-warning">These QR codes and keys are your second factor. Import them, check each code matches, then close this tab. Never save the ZIP anywhere synced or shared.</p>
-      <ol class="grid" id="grid"></ol>
-    </section>
-
-    <section class="howto" aria-labelledby="howto-heading">
-      <h2 id="howto-heading" class="section-label">Getting the export QR out of Google Authenticator</h2>
-      <ol class="steps">
-        <li><span>Open Google Authenticator, tap <b>☰ / ⋮</b> and choose <b>Transfer accounts → Export accounts</b>.</span></li>
-        <li><span>Select the accounts and tap <b>Next</b>. Large exports are split across several QR codes.</span></li>
-        <li><span>Screenshots are blocked on Android, so scan with this page's camera button from a second device, or photograph the screen.</span></li>
-        <li><span>Add every QR code here. Batches are merged and duplicates removed automatically.</span></li>
-      </ol>
-    </section>
-  </main>
-
-  <footer class="foot">
-    <p>MIT licensed · <a href="https://github.com/sobejan/otp-unbundle" rel="noopener noreferrer">source on GitHub</a> · also available as a Python CLI</p>
-  </footer>
-
-  <template id="card-template">
-    <li class="card">
-      <div class="card-head">
-        <div class="avatar" aria-hidden="true"></div>
-        <div class="who">
-          <h3 class="issuer"></h3>
-          <p class="account"></p>
-        </div>
-        <p class="meta"></p>
-      </div>
-      <div class="card-body">
-        <canvas class="qr" role="img"></canvas>
-        <div class="details">
-          <div class="code-block">
-            <span class="mini-label">Code now</span>
-            <button type="button" class="code" title="Copy code"></button>
-            <div class="timer" aria-hidden="true"><span class="timer-fill"></span></div>
-          </div>
-          <div class="key-block">
-            <span class="mini-label">Setup key</span>
-            <code class="key"></code>
-            <div class="key-actions">
-              <button type="button" class="chip reveal" aria-pressed="false">Reveal</button>
-              <button type="button" class="chip copy-key">Copy key</button>
-              <button type="button" class="chip copy-uri">Copy URI</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="card-foot">
-        <button type="button" class="btn btn-small download-png">Download PNG</button>
-        <span class="source"></span>
-      </div>
-    </li>
-  </template>
+  <div id="root"></div>
+  <noscript>otp-unbundle needs JavaScript. It runs entirely in your browser and sends nothing anywhere.</noscript>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

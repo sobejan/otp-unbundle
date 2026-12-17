@@ -1,4 +1,4 @@
-// Runs the browser decoder (web/js/core) under Node and checks it agrees with the Python CLI.
+// Runs the browser decoder (web/src/core) under Node and checks it agrees with the Python CLI.
 // Usage: node tests/web/core.test.js   (Node 18+, no dependencies)
 "use strict";
 
@@ -13,7 +13,7 @@ const context = { TextEncoder, TextDecoder, atob, btoa, crypto: webcrypto, BigIn
 context.window = context;
 vm.createContext(context);
 for (const file of ["encoding.js", "accounts.js", "output.js"]) {
-  vm.runInContext(fs.readFileSync(path.join(root, "web/js/core", file), "utf8"), context, { filename: file });
+  vm.runInContext(fs.readFileSync(path.join(root, "web/src/core", file), "utf8"), context, { filename: file });
 }
 const { accounts: A, output, encoding } = context.OTPU;
 
@@ -54,11 +54,23 @@ async function main() {
   const rebuilt = A.parseMigrationUri(A.buildMigrationUri(all, 1, 0, 1), "x").accounts;
   assert.deepEqual(Array.from(rebuilt, (a) => a.secret), all.map((a) => a.secret));
 
-  // 6. The page keeps its offline guarantees.
-  const html = fs.readFileSync(path.join(root, "web/index.html"), "utf8");
-  assert.match(html, /connect-src 'none'/);
-  assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i, "no remote scripts");
-  assert.doesNotMatch(html, /<link[^>]+href=["']https?:/i, "no remote stylesheets");
+  // 6. The page keeps its offline guarantees. The CSP is injected at build time, so check the
+  // Vite config always and the built page when it exists (CI builds before deploying).
+  const config = fs.readFileSync(path.join(root, "web/vite.config.js"), "utf8");
+  assert.match(config, /connect-src 'none'/);
+  const directives = config.match(/^\s*"[a-z-]+-src [^"]*"/gm) || [];
+  assert.ok(directives.length > 3, "CSP directives found in vite.config.js");
+  assert.ok(!directives.some((d) => /'unsafe-/.test(d)), "no unsafe CSP keywords");
+  const pages = ["web/index.html", "web/dist/index.html"].filter((f) => fs.existsSync(path.join(root, f)));
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page), "utf8");
+    assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i, `${page}: no remote scripts`);
+    assert.doesNotMatch(html, /<link[^>]+href=["']https?:/i, `${page}: no remote stylesheets`);
+  }
+  if (pages.includes("web/dist/index.html")) {
+    const built = fs.readFileSync(path.join(root, "web/dist/index.html"), "utf8");
+    assert.match(built, /http-equiv="Content-Security-Policy"[^>]+connect-src 'none'/, "built page has the CSP");
+  }
 
   console.log("web core: all checks passed");
 }
