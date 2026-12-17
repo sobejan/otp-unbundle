@@ -1,6 +1,6 @@
 // Emits THIRD_PARTY_LICENSES.txt next to the bundle: the license text of every npm package
-// whose code ends up in it, plus the Figtree font. The build fails if a bundled package has no
-// license text, so a new dependency can't ship without its notice.
+// whose code ends up in it, plus the fonts the page ships. The build fails if a bundled package
+// has no license text, so a new dependency can't ship without its notice.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -58,8 +58,8 @@ function section(title, body) {
   return `${"=".repeat(78)}\n${title}\n${"=".repeat(78)}\n\n${body}\n`;
 }
 
-/** Vite plugin. fontLicense is the path of the bundled font's license file. */
-export function thirdPartyLicenses({ fontLicense }) {
+/** Vite plugin. fonts: [{ name, license }], license being the path of the font's license file. */
+export function thirdPartyLicenses({ fonts }) {
   return {
     name: "otp-unbundle-third-party-licenses",
     apply: "build",
@@ -80,13 +80,14 @@ export function thirdPartyLicenses({ fontLicense }) {
       const header =
         "otp-unbundle web app: third-party software\n\n" +
         "The bundled script and stylesheet contain code from the packages below, and the page\n" +
-        "uses the Figtree font. Each is distributed under its own license, reproduced here.\n\n" +
+        "uses the fonts listed after them. Each is distributed under its own license, reproduced here.\n\n" +
         packages.map(({ pkg }) => `  ${pkg.name} ${pkg.version} (${pkg.license})`).join("\n") +
-        "\n  Figtree font (OFL-1.1)\n";
+        "\n" +
+        fonts.map((f) => `  ${f.name}\n`).join("");
       const body = packages.map(({ dir, pkg }) =>
         section(`${pkg.name} ${pkg.version} (${pkg.license})`, licenseText(dir, pkg.name))
       );
-      body.push(section("Figtree font (OFL-1.1)", fs.readFileSync(fontLicense, "utf8").trim()));
+      for (const f of fonts) body.push(section(f.name, fs.readFileSync(f.license, "utf8").trim()));
       this.emitFile({ type: "asset", fileName: LICENSES_FILE, source: [header, ...body].join("\n") });
     },
   };

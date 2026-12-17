@@ -1,8 +1,18 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { md3Tokens } from "./build/md3-tokens.js";
 import { thirdPartyLicenses } from "./build/third-party-licenses.js";
 
-const FONT_LICENSE = "node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt";
+// Fonts the page ships, with the license each is distributed under.
+const FONTS = [
+  { name: "Figtree font (OFL-1.1)", license: "node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt" },
+  { name: "Roboto Flex font (OFL-1.1)", license: "node_modules/@fontsource-variable/roboto-flex/LICENSE" },
+  { name: "Roboto Mono font (OFL-1.1)", license: "node_modules/@fontsource-variable/roboto-mono/LICENSE" },
+];
+
+// Material 3 colour scheme seed: a deep teal, calm and far from the error red.
+const SEED = "#006B5E";
+const CUSTOM_COLORS = { warning: "#F2A900" };
 
 // The page must work offline, under a strict CSP, and when opened straight from disk.
 const CSP = [
@@ -43,7 +53,12 @@ function offlineHtml() {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), offlineHtml(), thirdPartyLicenses({ fontLicense: FONT_LICENSE })],
+  plugins: [
+    react(),
+    md3Tokens({ seed: SEED, customs: CUSTOM_COLORS }),
+    offlineHtml(),
+    thirdPartyLicenses({ fonts: FONTS }),
+  ],
   build: {
     outDir: "dist",
     emptyOutDir: true,
