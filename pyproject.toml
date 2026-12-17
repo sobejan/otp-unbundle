@@ -20,9 +20,9 @@ classifiers = [
   "Topic :: Utilities",
 ]
 dependencies = [
-  "opencv-python-headless>=4.8",
+  "opencv-python-headless>=4.8.1.78",  # libwebp CVE-2023-4863
   "numpy>=1.23",
-  "Pillow>=10.0",
+  "Pillow>=10.3",  # libwebp CVE-2023-4863, CVE-2024-28219
   "segno>=1.6",
   "pyotp>=2.9",
   "rich>=13.0",
