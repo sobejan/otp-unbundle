@@ -10,6 +10,25 @@ body {
   background: var(--color-background-body);
 }
 
+/* Page chrome (replaces Astryx TopNav and Layout, which ship far more than this page uses). */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding-inline: var(--spacing-2);
+}
+.page-content {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
 .qr-tile {
   display: block;
   width: 132px;

@@ -9,13 +9,11 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { Layout } from "@astryxdesign/core/Layout";
 import { Link } from "@astryxdesign/core/Link";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { ToastViewport, useToast } from "@astryxdesign/core/Toast";
-import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import { VStack } from "@astryxdesign/core/VStack";
 import { AccountCard } from "./components/AccountCard.jsx";
 import { ExportGuide } from "./components/ExportGuide.jsx";
@@ -33,7 +31,6 @@ import {
 
 const REPO_URL = "https://github.com/sobejan/otp-unbundle";
 const TICK_MS = 1000;
-const CONTENT_WIDTH = 1120;
 const prefersDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 
 function useNow() {
@@ -70,6 +67,32 @@ function NetworkStatus() {
         </Text>
       </span>
     </HStack>
+  );
+}
+
+/** Page header. Plain markup with Astryx parts: TopNav would pull in its mobile drawer and
+    gesture code (about a quarter of the bundle) for a bar that never needs them. */
+function TopBar({ mode, onToggleMode }) {
+  return (
+    <header className="top-bar">
+      <div className="brand">
+        <LogoMark />
+        <Text type="large" weight="semibold">otp-unbundle</Text>
+      </div>
+      <HStack gap={3} align="center">
+        <NetworkStatus />
+        <IconButton
+          label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          tooltip={mode === "dark" ? "Light mode" : "Dark mode"}
+          variant="ghost"
+          icon={<Icon icon={mode === "dark" ? SunIcon : MoonIcon} />}
+          onClick={onToggleMode}
+        />
+        <span className="hide-on-phone">
+          <Button label="Source" variant="ghost" href={REPO_URL} rel="noopener noreferrer" endContent={<Icon icon="externalLink" size="sm" />} />
+        </span>
+      </HStack>
+    </header>
   );
 }
 
@@ -175,27 +198,6 @@ function Workspace({ mode, onToggleMode }) {
 
   const count = state.accounts.length;
 
-  const header = (
-    <TopNav
-      heading={<TopNavHeading logo={<LogoMark />} heading="otp-unbundle" />}
-      endContent={
-        <HStack gap={3} align="center">
-          <NetworkStatus />
-          <IconButton
-            label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            tooltip={mode === "dark" ? "Light mode" : "Dark mode"}
-            variant="ghost"
-            icon={<Icon icon={mode === "dark" ? SunIcon : MoonIcon} />}
-            onClick={onToggleMode}
-          />
-          <span className="hide-on-phone">
-            <Button label="Source" variant="ghost" href={REPO_URL} rel="noopener noreferrer" endContent={<Icon icon="externalLink" size="sm" />} />
-          </span>
-        </HStack>
-      }
-    />
-  );
-
   const content = (
     <VStack gap={8} paddingBlock={8} paddingInline={4}>
       <VStack gap={4}>
@@ -278,7 +280,12 @@ function Workspace({ mode, onToggleMode }) {
     </VStack>
   );
 
-  return <Layout height="auto" contentWidth={CONTENT_WIDTH} header={header} content={content} />;
+  return (
+    <>
+      <TopBar mode={mode} onToggleMode={onToggleMode} />
+      <main className="page-content">{content}</main>
+    </>
+  );
 }
 
 export default function App() {
