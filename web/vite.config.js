@@ -52,7 +52,14 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      output: { format: "iife", inlineDynamicImports: true },
+      // A classic script, not a module: module scripts are blocked on file://.
+      output: { format: "iife" },
+      onwarn(warning, warn) {
+        // Astryx lazy-loads a few parts with import(); in one IIFE those are inlined and
+        // import.meta is replaced by {}, which is harmless here (nothing reads import.meta.url).
+        if (warning.code === "EMPTY_IMPORT_META") return;
+        warn(warning);
+      },
     },
   },
 });
