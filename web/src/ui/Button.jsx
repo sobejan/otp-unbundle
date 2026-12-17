@@ -50,13 +50,23 @@ export function Button({
 
 /**
  * MD3 standard icon button with a plain tooltip. label names the action for screen readers and
- * is the tooltip text. Pass isSelected to make it a toggle button (aria-pressed).
+ * is the tooltip text. Pass isSelected to make it a toggle button (aria-pressed), and
+ * tooltipAlign="end" for a button that can sit at the right edge of the window.
  */
-export function IconButton({ label, icon, selectedIcon, isSelected, tooltip = label, className = "", ...rest }) {
+export function IconButton({
+  label,
+  icon,
+  selectedIcon,
+  isSelected,
+  tooltip = label,
+  tooltipAlign = "center",
+  className = "",
+  ...rest
+}) {
   const tipId = useId();
   const isToggle = isSelected !== undefined;
   return (
-    <span className="tooltip-anchor">
+    <span className={`tooltip-anchor tooltip-anchor--${tooltipAlign}`}>
       <button
         type="button"
         className={`md-icon-button state-layer ${className}`}

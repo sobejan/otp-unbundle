@@ -1,51 +1,63 @@
-import { Button } from "@astryxdesign/core/Button";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Icon } from "@astryxdesign/core/Icon";
-import { IconButton } from "@astryxdesign/core/IconButton";
-import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { Text } from "@astryxdesign/core/Text";
+import { useEffect, useState } from "react";
 import { useOnline } from "../hooks/useOnline.js";
-import { LogoMark, MoonIcon, SunIcon } from "./icons.jsx";
+import { Button, IconButton } from "../ui/Button.jsx";
+import { Icon, LogoMark } from "../ui/icons.jsx";
 
 const REPO_URL = "https://github.com/sobejan/otp-unbundle";
 
+/** Online/offline indicator. Not a chip: MD3 chips are interactive and this only reports state. */
 function NetworkStatus() {
   const isOnline = useOnline();
   return (
-    <HStack gap={1.5} align="center">
-      <StatusDot variant={isOnline ? "warning" : "success"} label={isOnline ? "Online" : "Offline"} />
-      <span className="hide-on-phone">
-        <Text type="supporting" color="secondary">
-          {isOnline ? "Online. You can turn WiFi off now" : "Offline"}
-        </Text>
-      </span>
-    </HStack>
+    <span className={`network-status network-status--${isOnline ? "online" : "offline"}`} role="status">
+      <Icon name={isOnline ? "wifi" : "wifi_off"} />
+      <span className="network-status__label">{isOnline ? "Online · you can turn WiFi off now" : "Offline"}</span>
+    </span>
   );
 }
 
-/** Page header. Plain markup with Astryx parts: TopNav would pull in its mobile drawer and
-    gesture code for a bar that never needs them. */
-export function TopBar({ mode, onToggleMode }) {
-  const isDark = mode === "dark";
+function useIsScrolled() {
+  const [isScrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const sync = () => setScrolled(window.scrollY > 0);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, []);
+  return isScrolled;
+}
+
+/** MD3 small top app bar. Its container moves to surface-container once the page scrolls. */
+export function TopBar({ scheme, onToggleScheme }) {
+  const isScrolled = useIsScrolled();
   return (
-    <header className="top-bar">
-      <div className="brand">
-        <LogoMark />
-        <Text type="large" weight="semibold">otp-unbundle</Text>
+    <header className={`top-app-bar${isScrolled ? " is-scrolled" : ""}`}>
+      <div className="top-app-bar__inner">
+        <div className="top-app-bar__brand">
+          <LogoMark />
+          <span className="top-app-bar__title">otp-unbundle</span>
+        </div>
+        <div className="top-app-bar__actions">
+          <NetworkStatus />
+          <IconButton
+            label="Dark theme"
+            tooltip={scheme === "dark" ? "Use light theme" : "Use dark theme"}
+            icon="dark_mode"
+            selectedIcon="light_mode"
+            isSelected={scheme === "dark"}
+            tooltipAlign="end"
+            onClick={onToggleScheme}
+          />
+          <Button
+            label="Source"
+            variant="text"
+            trailingIcon="open_in_new"
+            href={REPO_URL}
+            rel="noopener noreferrer"
+            className="hide-on-compact"
+          />
+        </div>
       </div>
-      <HStack gap={3} align="center">
-        <NetworkStatus />
-        <IconButton
-          label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          tooltip={isDark ? "Light mode" : "Dark mode"}
-          variant="ghost"
-          icon={<Icon icon={isDark ? SunIcon : MoonIcon} />}
-          onClick={onToggleMode}
-        />
-        <span className="hide-on-phone">
-          <Button label="Source" variant="ghost" href={REPO_URL} rel="noopener noreferrer" endContent={<Icon icon="externalLink" size="sm" />} />
-        </span>
-      </HStack>
     </header>
   );
 }

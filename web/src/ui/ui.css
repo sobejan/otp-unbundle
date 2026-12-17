@@ -147,6 +147,10 @@
   transition-delay: 300ms;
 }
 .tooltip-anchor:has(:focus-visible) .md-tooltip { transition-delay: 0ms; }
+/* For buttons that can sit at the window edge: end-aligned, so the tooltip never widens the page. */
+.tooltip-anchor--end .md-tooltip { left: auto; right: 0; transform: translateY(-4px); }
+.tooltip-anchor--end:hover .md-tooltip,
+.tooltip-anchor--end:has(:focus-visible) .md-tooltip { transform: none; }
 @media (hover: none) {
   .md-tooltip { display: none; }
 }
