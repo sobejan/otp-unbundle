@@ -17,16 +17,16 @@ jobs:
         python-version: ["3.9", "3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
+      # uv fetches any CPython version, including ones the runner image no longer ships.
+      - uses: astral-sh/setup-uv@v6
       - name: Install
-        run: python -m pip install -e ".[dev]"
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install -e ".[dev]"
       - name: Run pytest
-        run: pytest
+        run: .venv/bin/pytest
       - name: CLI smoke test on the sample QR
-        run: otp-unbundle decode examples/sample-export-both-qr-codes.png --current-code
+        run: .venv/bin/otp-unbundle decode examples/sample-export-both-qr-codes.png --current-code
 
   web:
     name: Web decoder
