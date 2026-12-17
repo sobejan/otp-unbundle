@@ -46,16 +46,16 @@ It comes in two forms that work the same way:
 - **Each account becomes a card** with issuer, account name, its QR code to scan with your new app, and the live code with a countdown bar so you can check it matches (click the code to copy it; HOTP accounts show the next code instead). The setup key is masked until you click Show, and you can copy the key or the full `otpauth://` URI, or download the QR code as a PNG.
 - **Show setup keys** reveals every key at once; **Clear** wipes the list.
 - **Download all (.zip)** gives the same layout as the CLI: one folder per account with `qr.png`, `qr.svg`, `uri.txt`, plus `accounts.csv` and `accounts.json`.
-- Light and dark mode (follows your system, with a toggle in the top bar), and a single-column layout on phones.
+- Light and dark themes (they follow your system until you pick one with the toggle in the top bar), and a single-column layout on phones. Every control works from the keyboard, and text meets WCAG AA contrast in both themes.
 
 **Why you can trust it with secrets:**
 
 - Everything ships from the same site: one bundled script, one stylesheet and the font files. No tracking, no analytics, nothing loaded from a CDN.
-- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`) means the browser itself **refuses** any network request the page might try to make. There is no `unsafe-inline`; the only inline style allowed is one fixed animation block from Astryx, pinned by its SHA-256 hash. The policy is set in [`web/vite.config.js`](web/vite.config.js).
-- It works with WiFi off: load the page, switch off your network, then use it. The status dot in the top bar turns green when you are offline.
+- A strict Content Security Policy (`default-src 'none'; connect-src 'none'; script-src 'self'; …`) means the browser itself **refuses** any network request the page might try to make. There is no `unsafe-inline` and no style exception at all (`style-src 'self'`): all styling is one static stylesheet. The policy is set in [`web/vite.config.js`](web/vite.config.js).
+- It works with WiFi off: load the page, switch off your network, then use it. The status indicator in the top bar switches from "Online" to "Offline" when you are.
 - Want to skip GitHub Pages entirely? Build it (`cd web && npm ci && npm run build`) and open `web/dist/index.html` straight from disk.
 
-**How it's built:** React 19 and Meta's [Astryx](https://github.com/meta/astryx) design system (neutral theme), bundled by [Vite](https://vite.dev) as a classic script so the page also runs from `file://`. The decoder ([`web/src/core/`](web/src/core/)) is dependency-free vanilla JS shared with the Node test; the only other libraries are [jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [JSZip](https://github.com/Stuk/jszip), all pinned in [`web/package-lock.json`](web/package-lock.json).
+**How it's built:** React 19 with hand-built [Material Design 3](https://m3.material.io) components, bundled by [Vite](https://vite.dev) as a classic script so the page also runs from `file://`. The colour scheme is generated at build time from one seed colour with [material-color-utilities](https://github.com/material-foundation/material-color-utilities), which never ships in the bundle. Icons are [Material Symbols](https://github.com/google/material-design-icons) inlined as SVG paths, and the Roboto Flex and Roboto Mono fonts are self-hosted subsets (regenerate them with [`web/scripts/subset-fonts.sh`](web/scripts/subset-fonts.sh)). Nothing comes from Google Fonts or any other CDN. The decoder ([`web/src/core/`](web/src/core/)) is dependency-free vanilla JS shared with the Node test; the only other libraries are [jsQR](https://github.com/cozmo/jsQR), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and [JSZip](https://github.com/Stuk/jszip), all pinned in [`web/package-lock.json`](web/package-lock.json).
 
 ## CLI
 
@@ -182,4 +182,4 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Bundled libraries keep their own licenses: React, Astryx, qrcode-generator, JSZip and most others are MIT, jsQR is Apache-2.0, the Lucide icons are ISC, intl-messageformat is BSD-3-Clause, and the Figtree font is OFL-1.1. Every build ships their full license texts as `THIRD_PARTY_LICENSES.txt`, linked from the page footer.
+[MIT](LICENSE). Bundled libraries keep their own licenses: React, qrcode-generator, JSZip and most others are MIT, jsQR and the Material Symbols icons are Apache-2.0, and the Roboto Flex and Roboto Mono fonts are OFL-1.1. Every build ships their full license texts as `THIRD_PARTY_LICENSES.txt`, linked from the page footer.
