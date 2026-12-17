@@ -129,7 +129,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     merged = _load(args.inputs)
     if merged is None:
         return 1
-    files = build_files(merged.accounts)
+    files = build_files(merged.accounts, hide_names=args.encrypt)
     out = Path(args.out).expanduser()
     try:
         if args.encrypt:
