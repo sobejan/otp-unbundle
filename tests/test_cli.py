@@ -29,7 +29,7 @@ def test_decode_with_no_accounts_fails(tmp_path: Path, capsys) -> None:
     empty = tmp_path / "empty.txt"
     empty.write_text("nothing here\n")
     assert cli.main(["decode", str(empty)]) == 1
-    assert "No accounts found" in capsys.readouterr().err
+    assert "No accounts found" in " ".join(capsys.readouterr().err.split())
 
 
 def test_export_quotes_the_delete_hint(tmp_path: Path, capsys) -> None:
@@ -43,7 +43,7 @@ def test_export_quotes_the_delete_hint(tmp_path: Path, capsys) -> None:
 def test_export_refuses_a_non_empty_folder(tmp_path: Path, capsys) -> None:
     (tmp_path / "keep.txt").write_text("x")
     assert cli.main(["export", *sample_migration_uris(), "--out", str(tmp_path)]) == 1
-    assert "not empty" in capsys.readouterr().err
+    assert "not empty" in " ".join(capsys.readouterr().err.split())  # rich wraps at the terminal width
 
 
 def test_encrypted_export_uses_numbered_names(tmp_path: Path, monkeypatch) -> None:
@@ -61,7 +61,7 @@ def test_encrypted_export_rejects_mismatched_passwords(tmp_path: Path, monkeypat
     answers = iter(["correct horse", "wrong horse"])
     monkeypatch.setattr(cli.getpass, "getpass", lambda prompt="": next(answers))
     assert cli.main(["export", *sample_migration_uris(), "--out", str(tmp_path / "x"), "--encrypt"]) == 1
-    assert "do not match" in capsys.readouterr().err
+    assert "do not match" in " ".join(capsys.readouterr().err.split())
 
 
 def test_sample_writes_the_example_files(tmp_path: Path) -> None:
