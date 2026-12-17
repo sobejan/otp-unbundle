@@ -44,23 +44,99 @@ function useLiveCode(account, now) {
   return { code, isUnsupported };
 }
 
+function CardHeader({ title, subtitle, isTotp }) {
+  return (
+    <HStack gap={3} align="center">
+      <Avatar name={title} shape="rounded" size="md" tooltip={false} />
+      <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
+        <Heading level={3} maxLines={1}>{title}</Heading>
+        {subtitle ? <Text type="supporting" color="secondary" maxLines={1}>{subtitle}</Text> : null}
+      </VStack>
+      {isTotp ? null : <Badge label="HOTP" variant="info" />}
+    </HStack>
+  );
+}
+
+/** The live code (click to copy), its countdown for TOTP, and the account's parameters. */
+function LiveCode({ account, now, onCopy }) {
+  const { code, isUnsupported } = useLiveCode(account, now);
+  const isTotp = account.type === "totp";
+  const left = isTotp ? window.OTPU.output.secondsLeft(account, now) : 0;
+  const details = [account.algorithm, `${account.digits} digits`, isTotp ? `${account.period}s` : `counter ${account.counter}`].join(" · ");
+  return (
+    <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
+      <Text type="label" color="secondary">{isTotp ? "Current code" : "Next code"}</Text>
+      {isUnsupported ? (
+        <Text color="secondary">
+          {account.algorithm === "MD5" ? "MD5 codes can't be computed in a browser" : "Code unavailable here"}
+        </Text>
+      ) : (
+        <button type="button" className="otp-code" title="Copy code" onClick={() => code && onCopy(code, "Code copied")}>
+          {code ? formatCode(code) : "··· ···"}
+        </button>
+      )}
+      <VStack gap={1}>
+        {isTotp && !isUnsupported ? (
+          <>
+            <ProgressBar
+              label="Time until the code changes"
+              isLabelHidden
+              value={left}
+              max={account.period}
+              variant={left <= LOW_SECONDS ? "warning" : "accent"}
+            />
+            <Text type="supporting" color="secondary" hasTabularNumbers>{`Changes in ${left}s`}</Text>
+          </>
+        ) : null}
+        <Text type="supporting" color="secondary">{details}</Text>
+      </VStack>
+    </VStack>
+  );
+}
+
+/** The Base32 setup key, masked until revealed, with copy. */
+function SetupKey({ secret, isKeyRevealed, onCopy }) {
+  const [isRevealed, setRevealed] = useState(isKeyRevealed);
+  useEffect(() => setRevealed(isKeyRevealed), [isKeyRevealed]);
+  return (
+    <VStack gap={1.5}>
+      <Text type="label" color="secondary">Setup key</Text>
+      <HStack gap={1} align="center" justify="between">
+        <span className="secret" data-masked={String(!isRevealed)}>
+          {isRevealed ? groupInFours(secret) : MASK}
+        </span>
+        <HStack gap={1}>
+          <IconButton
+            label={isRevealed ? "Hide setup key" : "Show setup key"}
+            tooltip={isRevealed ? "Hide" : "Show"}
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={isRevealed ? "eyeSlash" : EyeIcon} />}
+            onClick={() => setRevealed((v) => !v)}
+          />
+          <IconButton
+            label="Copy setup key"
+            tooltip="Copy key"
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon="copy" />}
+            onClick={() => onCopy(secret, "Setup key copied")}
+          />
+        </HStack>
+      </HStack>
+    </VStack>
+  );
+}
+
 export function AccountCard({ account, now, isKeyRevealed, onCopy, onError }) {
   const out = window.OTPU.output;
   const uri = window.OTPU.accounts.buildUri(account);
   const title = account.issuer || account.account || "Unnamed account";
-  const subtitle = account.issuer ? account.account : "";
   const canvasRef = useRef(null);
-  const [isRevealed, setRevealed] = useState(isKeyRevealed);
-  const { code, isUnsupported } = useLiveCode(account, now);
 
-  useEffect(() => setRevealed(isKeyRevealed), [isKeyRevealed]);
   useEffect(() => {
     if (canvasRef.current) out.drawQr(canvasRef.current, uri, QR_PIXELS_PER_MODULE);
   }, [out, uri]);
-
-  const isTotp = account.type === "totp";
-  const left = isTotp ? out.secondsLeft(account, now) : 0;
-  const details = [account.algorithm, `${account.digits} digits`, isTotp ? `${account.period}s` : `counter ${account.counter}`].join(" · ");
 
   const downloadPng = async () => {
     try {
@@ -73,80 +149,13 @@ export function AccountCard({ account, now, isKeyRevealed, onCopy, onError }) {
   return (
     <Card padding={4}>
       <VStack gap={4}>
-        <HStack gap={3} align="center">
-          <Avatar name={title} shape="rounded" size="md" tooltip={false} />
-          <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
-            <Heading level={3} maxLines={1}>{title}</Heading>
-            {subtitle ? <Text type="supporting" color="secondary" maxLines={1}>{subtitle}</Text> : null}
-          </VStack>
-          {isTotp ? null : <Badge label="HOTP" variant="info" />}
-        </HStack>
-
+        <CardHeader title={title} subtitle={account.issuer ? account.account : ""} isTotp={account.type === "totp"} />
         <HStack gap={4} align="center" className="account-body">
           <canvas ref={canvasRef} className="qr-tile" role="img" aria-label={`QR code for ${title}`} />
-          <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
-            <Text type="label" color="secondary">{isTotp ? "Current code" : "Next code"}</Text>
-            {isUnsupported ? (
-              <Text color="secondary">
-                {account.algorithm === "MD5" ? "MD5 codes can't be computed in a browser" : "Code unavailable here"}
-              </Text>
-            ) : (
-              <button
-                type="button"
-                className="otp-code"
-                title="Copy code"
-                onClick={() => code && onCopy(code, "Code copied")}
-              >
-                {code ? formatCode(code) : "··· ···"}
-              </button>
-            )}
-            {isTotp && !isUnsupported ? (
-              <VStack gap={1}>
-                <ProgressBar
-                  label="Time until the code changes"
-                  isLabelHidden
-                  value={left}
-                  max={account.period}
-                  variant={left <= LOW_SECONDS ? "warning" : "accent"}
-                />
-                <Text type="supporting" color="secondary" hasTabularNumbers>{`Changes in ${left}s`}</Text>
-                <Text type="supporting" color="secondary">{details}</Text>
-              </VStack>
-            ) : (
-              <Text type="supporting" color="secondary">{details}</Text>
-            )}
-          </VStack>
+          <LiveCode account={account} now={now} onCopy={onCopy} />
         </HStack>
-
         <Divider />
-
-        <VStack gap={1.5}>
-          <Text type="label" color="secondary">Setup key</Text>
-          <HStack gap={1} align="center" justify="between">
-            <span className="secret" data-masked={String(!isRevealed)}>
-              {isRevealed ? groupInFours(account.secret) : MASK}
-            </span>
-            <HStack gap={1}>
-              <IconButton
-                label={isRevealed ? "Hide setup key" : "Show setup key"}
-                tooltip={isRevealed ? "Hide" : "Show"}
-                variant="ghost"
-                size="sm"
-                icon={<Icon icon={isRevealed ? "eyeSlash" : EyeIcon} />}
-                onClick={() => setRevealed((v) => !v)}
-              />
-              <IconButton
-                label="Copy setup key"
-                tooltip="Copy key"
-                variant="ghost"
-                size="sm"
-                icon={<Icon icon="copy" />}
-                onClick={() => onCopy(account.secret, "Setup key copied")}
-              />
-            </HStack>
-          </HStack>
-        </VStack>
-
+        <SetupKey secret={account.secret} isKeyRevealed={isKeyRevealed} onCopy={onCopy} />
         <HStack gap={2} wrap="wrap">
           <Button label="Download PNG" size="sm" icon={<Icon icon={DownloadIcon} />} onClick={downloadPng} />
           <Button

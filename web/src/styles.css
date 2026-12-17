@@ -76,7 +76,6 @@ body {
   background: #000;
 }
 
-.drop-target[data-over="true"] { outline: 2px dashed var(--color-accent); outline-offset: 4px; border-radius: var(--radius-container); }
 
 @media (max-width: 480px) {
   .hide-on-phone { display: none; }
