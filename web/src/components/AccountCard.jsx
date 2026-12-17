@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Avatar } from "@astryxdesign/core/Avatar";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
-import { Divider } from "@astryxdesign/core/Divider";
-import { Heading } from "@astryxdesign/core/Heading";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Icon } from "@astryxdesign/core/Icon";
-import { IconButton } from "@astryxdesign/core/IconButton";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
-import { DownloadIcon, EyeIcon } from "./icons.jsx";
+import { Button, IconButton } from "../ui/Button.jsx";
+import { Card } from "../ui/Card.jsx";
+import { LinearProgress } from "../ui/Progress.jsx";
 
 const LOW_SECONDS = 5;
 const QR_PIXELS_PER_MODULE = 6;
@@ -20,6 +10,13 @@ const MASK = "•••• •••• •••• ••••";
 const groupInFours = (s) => s.replace(/(.{4})/g, "$1 ").trim();
 const formatCode = (code) =>
   code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
+const monogram = (title) =>
+  title
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("") || "?";
 
 function useLiveCode(account, now) {
   const [code, setCode] = useState(null);
@@ -46,14 +43,14 @@ function useLiveCode(account, now) {
 
 function CardHeader({ title, subtitle, isTotp }) {
   return (
-    <HStack gap={3} align="center">
-      <Avatar name={title} shape="rounded" size="md" tooltip={false} />
-      <VStack gap={0.5} style={{ minWidth: 0, flex: 1 }}>
-        <Heading level={3} maxLines={1}>{title}</Heading>
-        {subtitle ? <Text type="supporting" color="secondary" maxLines={1}>{subtitle}</Text> : null}
-      </VStack>
-      {isTotp ? null : <Badge label="HOTP" variant="info" />}
-    </HStack>
+    <div className="account-card__header">
+      <span className="account-card__avatar" aria-hidden="true">{monogram(title)}</span>
+      <div className="account-card__titles">
+        <h3 className="account-card__title">{title}</h3>
+        {subtitle ? <p className="account-card__subtitle">{subtitle}</p> : null}
+      </div>
+      {isTotp ? null : <span className="tag">HOTP</span>}
+    </div>
   );
 }
 
@@ -64,33 +61,36 @@ function LiveCode({ account, now, onCopy }) {
   const left = isTotp ? window.OTPU.output.secondsLeft(account, now) : 0;
   const details = [account.algorithm, `${account.digits} digits`, isTotp ? `${account.period}s` : `counter ${account.counter}`].join(" · ");
   return (
-    <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
-      <Text type="label" color="secondary">{isTotp ? "Current code" : "Next code"}</Text>
+    <div className="live-code">
+      <p className="overline">{isTotp ? "Current code" : "Next code"}</p>
       {isUnsupported ? (
-        <Text color="secondary">
+        <p className="t-body-medium on-surface-variant">
           {account.algorithm === "MD5" ? "MD5 codes can't be computed in a browser" : "Code unavailable here"}
-        </Text>
+        </p>
       ) : (
-        <button type="button" className="otp-code" title="Copy code" onClick={() => code && onCopy(code, "Code copied")}>
+        <button
+          type="button"
+          className="otp-code state-layer"
+          aria-label={code ? `${code}, copy code` : "Code loading"}
+          title="Copy code"
+          onClick={() => code && onCopy(code, "Code copied")}
+        >
           {code ? formatCode(code) : "··· ···"}
         </button>
       )}
-      <VStack gap={1}>
-        {isTotp && !isUnsupported ? (
-          <>
-            <ProgressBar
-              label="Time until the code changes"
-              isLabelHidden
-              value={left}
-              max={account.period}
-              variant={left <= LOW_SECONDS ? "warning" : "accent"}
-            />
-            <Text type="supporting" color="secondary" hasTabularNumbers>{`Changes in ${left}s`}</Text>
-          </>
-        ) : null}
-        <Text type="supporting" color="secondary">{details}</Text>
-      </VStack>
-    </VStack>
+      {isTotp && !isUnsupported ? (
+        <div className="live-code__countdown">
+          <LinearProgress
+            label="Time until the code changes"
+            value={left}
+            max={account.period}
+            tone={left <= LOW_SECONDS ? "error" : "primary"}
+          />
+          <p className={`t-body-small tabular${left <= LOW_SECONDS ? " is-low" : " on-surface-variant"}`}>{`Changes in ${left}s`}</p>
+        </div>
+      ) : null}
+      <p className="t-body-small on-surface-variant">{details}</p>
+    </div>
   );
 }
 
@@ -99,32 +99,34 @@ function SetupKey({ secret, isKeyRevealed, onCopy }) {
   const [isRevealed, setRevealed] = useState(isKeyRevealed);
   useEffect(() => setRevealed(isKeyRevealed), [isKeyRevealed]);
   return (
-    <VStack gap={1.5}>
-      <Text type="label" color="secondary">Setup key</Text>
-      <HStack gap={1} align="center" justify="between">
+    <div className="setup-key">
+      <p className="overline">Setup key</p>
+      <div className="setup-key__row">
         <span className="secret" data-masked={String(!isRevealed)}>
-          {isRevealed ? groupInFours(secret) : MASK}
+          {isRevealed ? (
+            groupInFours(secret)
+          ) : (
+            <>
+              <span aria-hidden="true">{MASK}</span>
+              <span className="visually-hidden">Hidden</span>
+            </>
+          )}
         </span>
-        <HStack gap={1}>
+        <div className="setup-key__actions">
           <IconButton
             label={isRevealed ? "Hide setup key" : "Show setup key"}
-            tooltip={isRevealed ? "Hide" : "Show"}
-            variant="ghost"
-            size="sm"
-            icon={<Icon icon={isRevealed ? "eyeSlash" : EyeIcon} />}
+            icon={isRevealed ? "visibility_off" : "visibility"}
             onClick={() => setRevealed((v) => !v)}
           />
           <IconButton
             label="Copy setup key"
-            tooltip="Copy key"
-            variant="ghost"
-            size="sm"
-            icon={<Icon icon="copy" />}
+            icon="content_copy"
+            tooltipAlign="end"
             onClick={() => onCopy(secret, "Setup key copied")}
           />
-        </HStack>
-      </HStack>
-    </VStack>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -147,26 +149,18 @@ export function AccountCard({ account, now, isKeyRevealed, onCopy, onError }) {
   };
 
   return (
-    <Card padding={4}>
-      <VStack gap={4}>
-        <CardHeader title={title} subtitle={account.issuer ? account.account : ""} isTotp={account.type === "totp"} />
-        <HStack gap={4} align="center" className="account-body">
-          <canvas ref={canvasRef} className="qr-tile" role="img" aria-label={`QR code for ${title}`} />
-          <LiveCode account={account} now={now} onCopy={onCopy} />
-        </HStack>
-        <Divider />
-        <SetupKey secret={account.secret} isKeyRevealed={isKeyRevealed} onCopy={onCopy} />
-        <HStack gap={2} wrap="wrap">
-          <Button label="Download PNG" size="sm" icon={<Icon icon={DownloadIcon} />} onClick={downloadPng} />
-          <Button
-            label="Copy otpauth URI"
-            size="sm"
-            variant="ghost"
-            icon={<Icon icon="copy" />}
-            onClick={() => onCopy(uri, "otpauth URI copied")}
-          />
-        </HStack>
-      </VStack>
+    <Card variant="outlined" as="article" className="account-card" aria-label={title}>
+      <CardHeader title={title} subtitle={account.issuer ? account.account : ""} isTotp={account.type === "totp"} />
+      <div className="account-card__body">
+        <canvas ref={canvasRef} className="qr-tile" role="img" aria-label={`QR code for ${title}`} />
+        <LiveCode account={account} now={now} onCopy={onCopy} />
+      </div>
+      <hr className="md-divider" />
+      <SetupKey secret={account.secret} isKeyRevealed={isKeyRevealed} onCopy={onCopy} />
+      <div className="account-card__actions">
+        <Button label="Download PNG" variant="tonal" icon="download" onClick={downloadPng} />
+        <Button label="Copy otpauth URI" variant="text" onClick={() => onCopy(uri, "otpauth URI copied")} />
+      </div>
     </Card>
   );
 }

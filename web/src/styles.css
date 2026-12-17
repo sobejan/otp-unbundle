@@ -216,37 +216,128 @@ a { color: var(--md-sys-color-primary); text-underline-offset: 0.15em; }
 }
 .step-list__text { display: grid; gap: 2px; padding-top: 8px; }
 
-/* ---------- Kept for components not yet moved to MD3 ---------- */
+/* ---------- Accounts ---------- */
+.accounts { display: grid; gap: 16px; }
+.accounts__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.accounts__heading { display: flex; align-items: center; gap: 12px; }
+.accounts__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.accounts__actions .md-switch { margin-inline-end: 8px; }
+.accounts__hint { max-width: 46rem; }
+
+/* A count next to a heading. MD3 badges are for navigation icons, and their error colour would
+   read as an alarm here, so this uses the tonal secondary container instead. */
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: var(--md-sys-typescale-label-large);
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+.account-card { display: grid; gap: 16px; align-content: start; }
+.account-card__header { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.account-card__avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font: var(--md-sys-typescale-title-medium);
+}
+.account-card__titles { flex: 1; min-width: 0; }
+.account-card__title,
+.account-card__subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-card__title { font: var(--md-sys-typescale-title-medium); letter-spacing: var(--md-sys-typescale-title-medium-tracking); }
+.account-card__subtitle {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+.account-card__body { display: flex; align-items: center; gap: 20px; }
+.account-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font: var(--md-sys-typescale-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-tracking);
+}
+
+.overline {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-tracking);
+}
+
 .qr-tile {
   display: block;
-  width: 132px;
-  height: 132px;
-  padding: 4px;
+  width: 136px;
+  height: 136px;
+  flex: none;
+  padding: 6px;
   border-radius: var(--md-sys-shape-corner-small);
   background: #fff; /* QR codes need a light quiet zone in both schemes */
   image-rendering: pixelated;
-  flex: none;
 }
+
+.live-code { display: grid; gap: 8px; flex: 1; min-width: 0; container-type: inline-size; }
+.live-code__countdown { display: grid; gap: 6px; }
 .otp-code {
-  font-family: var(--md-ref-typeface-mono);
-  font-size: 1.75rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--md-sys-color-on-surface);
-  background: none;
+  justify-self: start;
+  margin: -4px -8px;
+  padding: 4px 8px;
   border: 0;
-  padding: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: 500 clamp(1.5rem, 13cqi, 2rem) / 2.5rem var(--md-ref-typeface-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   cursor: copy;
-  text-align: start;
 }
+.tabular { font-variant-numeric: tabular-nums; }
+.is-low { color: var(--md-sys-color-error); }
+
+.setup-key { display: grid; gap: 4px; }
+.setup-key__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.setup-key__actions { display: flex; margin-inline-end: -8px; }
 .secret {
-  font-family: var(--md-ref-typeface-mono);
-  word-break: break-all;
+  min-width: 0;
+  font: 400 0.9375rem/1.5rem var(--md-ref-typeface-mono);
   letter-spacing: 0.04em;
+  word-break: break-all;
 }
 .secret[data-masked="true"] { color: var(--md-sys-color-on-surface-variant); letter-spacing: 0.1em; }
-@media (max-width: 480px) {
-  .hide-on-phone { display: none; }
-  .account-body { flex-direction: column; align-items: flex-start; }
-  .qr-tile { width: 180px; height: 180px; }
+
+@media (max-width: 420px) {
+  .account-card__body { flex-direction: column; align-items: flex-start; }
+  .live-code { align-self: stretch; }
+  .qr-tile { width: 184px; height: 184px; }
 }

@@ -1,17 +1,9 @@
 import { useState } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
-import { Grid } from "@astryxdesign/core/Grid";
-import { Heading } from "@astryxdesign/core/Heading";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Icon } from "@astryxdesign/core/Icon";
-import { Switch } from "@astryxdesign/core/Switch";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
 import { useCopy } from "../hooks/useCopy.js";
 import { useNow } from "../hooks/useNow.js";
+import { Button } from "../ui/Button.jsx";
+import { Switch } from "../ui/Switch.jsx";
 import { AccountCard } from "./AccountCard.jsx";
-import { DownloadIcon } from "./icons.jsx";
 
 const ZIP_NAME = "otp-unbundle-accounts.zip";
 const ZIP_WARNING = "The ZIP holds every secret unencrypted. Delete it once you have imported the accounts.";
@@ -38,29 +30,22 @@ export function AccountsSection({ accounts, onClear, onNotice, onError }) {
   };
 
   return (
-    <VStack as="section" gap={4} aria-labelledby="accounts-heading">
-      <HStack gap={3} align="center" justify="between" wrap="wrap">
-        <HStack gap={2} align="center">
-          <Heading level={2} id="accounts-heading">Accounts</Heading>
-          <Badge label={String(accounts.length)} />
-        </HStack>
-        <HStack gap={3} align="center" wrap="wrap">
-          <Switch label="Show setup keys" value={isKeysRevealed} onChange={setKeysRevealed} />
-          <Button
-            label="Download all (.zip)"
-            variant="primary"
-            icon={<Icon icon={DownloadIcon} />}
-            isLoading={isZipping}
-            onClick={downloadZip}
-          />
-          <Button label="Clear" variant="destructive" onClick={onClear} />
-        </HStack>
-      </HStack>
-      <Text color="secondary">
+    <section className="accounts" aria-labelledby="accounts-heading">
+      <div className="accounts__toolbar">
+        <h2 id="accounts-heading" className="t-headline-small accounts__heading">
+          Accounts <span className="count-badge">{accounts.length}</span>
+        </h2>
+        <div className="accounts__actions">
+          <Switch label="Show setup keys" value={isKeysRevealed} onChange={setKeysRevealed} icon="visibility" />
+          <Button label="Download all (.zip)" variant="filled" icon="folder_zip" isLoading={isZipping} onClick={downloadZip} />
+          <Button label="Clear" variant="danger" onClick={onClear} />
+        </div>
+      </div>
+      <p className="t-body-medium on-surface-variant accounts__hint">
         Scan each QR code with your new app and check the code matches before you delete anything from Google
         Authenticator. Close this tab when you are done.
-      </Text>
-      <Grid columns={{ minWidth: 300 }} gap={4}>
+      </p>
+      <div className="account-grid">
         {accounts.map((account) => (
           <AccountCard
             key={window.OTPU.accounts.dedupeKey(account)}
@@ -71,7 +56,7 @@ export function AccountsSection({ accounts, onClear, onNotice, onError }) {
             onError={onError}
           />
         ))}
-      </Grid>
-    </VStack>
+      </div>
+    </section>
   );
 }
