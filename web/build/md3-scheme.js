@@ -40,7 +40,9 @@ function customRoles(name, hex, seedArgb, isDark) {
 
 function tokens(seedHex, customs, isDark) {
   const seed = argbFromHex(seedHex);
-  const scheme = new SchemeTonalSpot(Hct.fromInt(seed), isDark, 0, "2025");
+  // The 2021 spec: the 2025 one lightens on-*-container text, which leaves error messages on
+  // the error container at the bare 4.5:1 AA minimum.
+  const scheme = new SchemeTonalSpot(Hct.fromInt(seed), isDark, 0, "2021");
   const out = {};
   for (const role of ROLES) out[kebab(role)] = hexFromArgb(MaterialDynamicColors[role].getArgb(scheme));
   for (const [name, hex] of Object.entries(customs)) Object.assign(out, customRoles(name, hex, seed, isDark));
