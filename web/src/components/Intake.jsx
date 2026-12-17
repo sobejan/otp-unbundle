@@ -73,41 +73,51 @@ function TextPanel({ onText }) {
   );
 }
 
+/** Status line for a code the camera just read: which QR code of a multi-QR export it was. */
+function cameraStatus(text) {
+  if (!/otpauth-migration/i.test(text)) return "Got it. Show another QR code, or stop the camera.";
+  try {
+    const batch = window.OTPU.accounts.parseMigrationUri(text, "camera");
+    if (batch.batchSize > 1) return `Got QR code ${batch.batchIndex + 1} of ${batch.batchSize}. Show the next one.`;
+  } catch {
+    /* reported by onText below */
+  }
+  return "Got it. Show another QR code, or stop the camera.";
+}
+
 function CameraPanel({ onText, onError }) {
   const videoRef = useRef(null);
   const stopRef = useRef(null);
+  const abortRef = useRef(null);
   const [isRunning, setRunning] = useState(false);
   const [status, setStatus] = useState("Point the camera at an export QR code. Show each one in turn.");
 
   const stop = () => {
-    if (stopRef.current) stopRef.current();
+    abortRef.current?.abort();
+    abortRef.current = null;
+    stopRef.current?.();
     stopRef.current = null;
     setRunning(false);
   };
 
+  // Leaving the Camera tab, even while the permission prompt is still open, releases the camera.
   useEffect(() => stop, []);
 
+  const onCode = (text) => {
+    setStatus(cameraStatus(text));
+    onText(text, "Camera");
+  };
+
   const start = async () => {
+    const controller = new AbortController();
+    abortRef.current = controller;
     setRunning(true);
     try {
-      stopRef.current = await window.OTPU.scan.startCamera(videoRef.current, (text) => {
-        const batch = /otpauth-migration/i.test(text)
-          ? (() => {
-              try {
-                return window.OTPU.accounts.parseMigrationUri(text, "camera");
-              } catch {
-                return null;
-              }
-            })()
-          : null;
-        setStatus(
-          batch && batch.batchSize > 1
-            ? `Got QR code ${batch.batchIndex + 1} of ${batch.batchSize}. Show the next one.`
-            : "Got it. Show another QR code, or stop the camera."
-        );
-        onText(text, "Camera");
-      });
+      const stopCamera = await window.OTPU.scan.startCamera(videoRef.current, onCode, controller.signal);
+      if (controller.signal.aborted) stopCamera(); // stopped while the video was starting
+      else stopRef.current = stopCamera;
     } catch (e) {
+      if (controller.signal.aborted) return;
       onError(e.name === "NotAllowedError" ? "Camera permission was denied." : e.message);
       stop();
     }

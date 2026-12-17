@@ -108,19 +108,24 @@
   /** All QR texts in an image file, deduplicated, in detection order. */
   async function scanImageFile(file) {
     const bitmap = await loadBitmap(file);
-    const found = new Set(await detectNative(toCanvas(bitmap, 4000)));
-    for (const side of [MAX_SIDE, 3200, 800]) {
-      detectJsQrTiled(toCanvas(bitmap, side)).forEach((t) => found.add(t));
-      if (found.size) break;
+    try {
+      const found = new Set(await detectNative(toCanvas(bitmap, 4000)));
+      for (const side of [MAX_SIDE, 3200, 800]) {
+        detectJsQrTiled(toCanvas(bitmap, side)).forEach((t) => found.add(t));
+        if (found.size) break;
+      }
+      return [...found];
+    } finally {
+      if (bitmap.close) bitmap.close();
     }
-    if (bitmap.close) bitmap.close();
-    return [...found];
   }
 
   /* ---- webcam ---- */
 
-  /** Starts scanning; calls onText(text) for each new code. Returns a stop() function. */
-  async function startCamera(video, onText) {
+  /** Starts scanning; calls onText(text) for each new code. Returns a stop() function.
+      If signal is aborted before the camera is running, the stream is released and this rejects
+      with an AbortError, so a panel closed during the permission prompt never leaves it on. */
+  async function startCamera(video, onText, signal) {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
       throw new Error("Camera access needs HTTPS (or localhost) and a browser that supports it.");
     }
@@ -128,30 +133,45 @@
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
       audio: false,
     });
-    video.srcObject = stream;
-    video.setAttribute("playsinline", "");
-    await video.play();
+    const release = () => stream.getTracks().forEach((track) => track.stop());
+    const cancelled = () => new DOMException("Camera start cancelled", "AbortError");
+    if (signal && signal.aborted) {
+      release();
+      throw cancelled();
+    }
+    try {
+      video.srcObject = stream;
+      video.setAttribute("playsinline", "");
+      await video.play();
+    } catch (e) {
+      release();
+      throw signal && signal.aborted ? cancelled() : e;
+    }
     const seen = new Set();
     let running = true;
     let busy = false;
-    const tick = async () => {
-      if (!running) return;
-      if (!busy && video.readyState >= 2) {
-        busy = true;
+    const scanFrame = async () => {
+      busy = true;
+      try {
         const canvas = toCanvas(video, 960);
         const texts = (await detectNative(canvas)).concat(detectJsQr(canvas));
         texts.filter((t) => !seen.has(t)).forEach((t) => {
           seen.add(t);
           onText(t);
         });
+      } finally {
         busy = false;
       }
+    };
+    const tick = async () => {
+      if (!running) return;
+      if (!busy && video.readyState >= 2) await scanFrame();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     return function stop() {
       running = false;
-      stream.getTracks().forEach((track) => track.stop());
+      release();
       video.srcObject = null;
     };
   }
