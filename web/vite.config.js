@@ -12,9 +12,9 @@ const CSP = [
   // toast motion. Allow exactly that block by hash instead of 'unsafe-inline'. Re-check the
   // hash (the browser console prints it) whenever @astryxdesign/core is upgraded.
   "style-src 'self' 'sha256-7RCzpugkJ4JcWivB/25TI7s8Lxo575bXK3fGWOd+B9E='",
-  "img-src 'self' data: blob:",
+  "img-src 'self' blob:", // blob: for the <img> fallback that decodes dropped images
   "font-src 'self'",
-  "media-src 'self' blob: mediastream:",
+  "media-src mediastream:", // the webcam preview
   "connect-src 'none'",
   "object-src 'none'",
   "frame-src 'none'",
